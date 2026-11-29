@@ -357,6 +357,20 @@ class PlayerController extends Notifier<PlayerState>
     await _settingsStore.writeDouble(HiveKeys.playerVolume, nextVolume);
   }
 
+  /// 睡眠定时渐弱专用：只改播放器音量，不写持久化音量。
+  ///
+  /// 渐弱每几秒推进一次，走 [setVolume] 会每次都写一遍 Hive（30 分钟定时就是
+  /// 几百次写盘），这里只更新内存状态与播放器；渐弱结束时由睡眠定时用
+  /// [setVolume] 把用户基准音量写回去。
+  Future<void> applyTransientVolume(double volume) async {
+    final double nextVolume = volume.clamp(0.0, 1.0).toDouble();
+    if ((nextVolume - state.volume).abs() < 0.0005) {
+      return;
+    }
+    state = state.copyWith(volume: nextVolume);
+    await _audioEngine.setVolume(nextVolume);
+  }
+
   Future<double> toggleMute() async {
     if (state.volume > 0) {
       _lastAudibleVolume = state.volume;

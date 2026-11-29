@@ -8,36 +8,37 @@ part of 'sleep_timer_controller.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// 睡眠定时到点前的渐弱时长。
+/// 渐弱推进的节拍：每 5 秒算一次目标音量。
 ///
-/// 抽成 provider 是为了让测试能用一个极短的时长验证渐弱与恢复。
+/// 抽成 provider 是为了让测试用毫秒级节拍验证整条曲线。
 
-@ProviderFor(sleepTimerFadeDuration)
-final sleepTimerFadeDurationProvider = SleepTimerFadeDurationProvider._();
+@ProviderFor(sleepTimerFadeTickInterval)
+final sleepTimerFadeTickIntervalProvider =
+    SleepTimerFadeTickIntervalProvider._();
 
-/// 睡眠定时到点前的渐弱时长。
+/// 渐弱推进的节拍：每 5 秒算一次目标音量。
 ///
-/// 抽成 provider 是为了让测试能用一个极短的时长验证渐弱与恢复。
+/// 抽成 provider 是为了让测试用毫秒级节拍验证整条曲线。
 
-final class SleepTimerFadeDurationProvider
+final class SleepTimerFadeTickIntervalProvider
     extends $FunctionalProvider<Duration, Duration, Duration>
     with $Provider<Duration> {
-  /// 睡眠定时到点前的渐弱时长。
+  /// 渐弱推进的节拍：每 5 秒算一次目标音量。
   ///
-  /// 抽成 provider 是为了让测试能用一个极短的时长验证渐弱与恢复。
-  SleepTimerFadeDurationProvider._()
+  /// 抽成 provider 是为了让测试用毫秒级节拍验证整条曲线。
+  SleepTimerFadeTickIntervalProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
-        name: r'sleepTimerFadeDurationProvider',
+        name: r'sleepTimerFadeTickIntervalProvider',
         isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
 
   @override
-  String debugGetCreateSourceHash() => _$sleepTimerFadeDurationHash();
+  String debugGetCreateSourceHash() => _$sleepTimerFadeTickIntervalHash();
 
   @$internal
   @override
@@ -46,7 +47,7 @@ final class SleepTimerFadeDurationProvider
 
   @override
   Duration create(Ref ref) {
-    return sleepTimerFadeDuration(ref);
+    return sleepTimerFadeTickInterval(ref);
   }
 
   /// {@macro riverpod.override_with_value}
@@ -58,8 +59,8 @@ final class SleepTimerFadeDurationProvider
   }
 }
 
-String _$sleepTimerFadeDurationHash() =>
-    r'f7480b672c1f1d45f2c42f22e6ef8877731dd675';
+String _$sleepTimerFadeTickIntervalHash() =>
+    r'4b42b4b1593be8b99c3ce65755968336b605301e';
 
 @ProviderFor(SleepTimerController)
 final sleepTimerControllerProvider = SleepTimerControllerProvider._();
@@ -94,7 +95,7 @@ final class SleepTimerControllerProvider
 }
 
 String _$sleepTimerControllerHash() =>
-    r'abfc5629fe8dde7246c917ef11b863c46ad5a935';
+    r'fe6c6254815406a332d6ad570cec729e9f5c5210';
 
 abstract class _$SleepTimerController extends $Notifier<SleepTimerState> {
   SleepTimerState build();

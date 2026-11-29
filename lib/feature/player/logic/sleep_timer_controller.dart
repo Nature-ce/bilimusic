@@ -2,17 +2,17 @@ import 'dart:async';
 
 import 'package:bilimusic/core/hive/hive_keys.dart';
 import 'package:bilimusic/core/settings/app_settings_store.dart';
-import 'package:bilimusic/feature/player/domain/player_state.dart';
 import 'package:bilimusic/feature/player/logic/player_controller.dart';
+import 'package:bilimusic/feature/player/logic/utils/sleep_fade_curve.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'sleep_timer_controller.g.dart';
 
-/// 睡眠定时到点前的渐弱时长。
+/// 渐弱推进的节拍：每 5 秒算一次目标音量。
 ///
-/// 抽成 provider 是为了让测试能用一个极短的时长验证渐弱与恢复。
+/// 抽成 provider 是为了让测试用毫秒级节拍验证整条曲线。
 @Riverpod(keepAlive: true)
-Duration sleepTimerFadeDuration(Ref ref) => const Duration(seconds: 30);
+Duration sleepTimerFadeTickInterval(Ref ref) => const Duration(seconds: 5);
 
 class SleepTimerState {
   const SleepTimerState({
@@ -29,7 +29,7 @@ class SleepTimerState {
   final DateTime? expiresAt;
   final Duration? duration;
 
-  /// 是否正在做到点前的音量渐弱。
+  /// 是否已经进入渐弱阶段。
   final bool isFadingOut;
 
   SleepTimerState copyWith({
@@ -49,15 +49,20 @@ class SleepTimerState {
 
 @Riverpod(keepAlive: true)
 class SleepTimerController extends _$SleepTimerController {
-  /// 渐弱分多少步：固定 30 步，步长按渐弱时长均分（30 秒 → 每秒一步）。
-  static const int _fadeSteps = 30;
-
   Timer? _timer;
   Timer? _fadeStartTimer;
   Timer? _fadeTicker;
 
-  /// 渐弱开始时的音量，暂停后要恢复成它，否则下次播放是静音的。
-  double? _volumeBeforeFade;
+  /// 渐弱曲线的时间基准。
+  Duration? _fadeTotal;
+  DateTime? _fadeExpiresAt;
+
+  /// 用户基准音量：曲线最终音量 = 基准 × 曲线比例。
+  double _fadeCeiling = 1;
+
+  /// 上一次实际写进播放器的音量，用来判断「用户是不是手动调过音量」。
+  double _lastAppliedVolume = 1;
+  double _lastGain = 1;
 
   bool _isDisposed = false;
   bool _isExpiring = false;
@@ -84,7 +89,6 @@ class SleepTimerController extends _$SleepTimerController {
       _isDisposed = true;
       _generation += 1;
       _cancelTimers();
-      _volumeBeforeFade = null;
     });
 
     return _restoreState();
@@ -102,13 +106,14 @@ class SleepTimerController extends _$SleepTimerController {
       return const SleepTimerState.inactive();
     }
     final int? durationMs = _readEpoch(HiveKeys.sleepTimerDuration);
-    _scheduleTimers(_generation, remaining);
+    final Duration duration = durationMs == null
+        ? remaining
+        : Duration(milliseconds: durationMs);
+    _scheduleTimers(_generation, duration, expiresAt);
     return SleepTimerState(
       isActive: true,
       expiresAt: expiresAt,
-      duration: durationMs == null
-          ? remaining
-          : Duration(milliseconds: durationMs),
+      duration: duration,
     );
   }
 
@@ -148,16 +153,25 @@ class SleepTimerController extends _$SleepTimerController {
     unawaited(settings.remove(HiveKeys.sleepTimerDuration));
   }
 
-  /// 到点暂停的定时器，以及「进入渐弱」的定时器。
-  void _scheduleTimers(int generation, Duration duration) {
+  /// 到点暂停的定时器 + 「进入渐弱窗口」的定时器。
+  void _scheduleTimers(int generation, Duration duration, DateTime expiresAt) {
     _timer?.cancel();
     _fadeStartTimer?.cancel();
     _timer = Timer(duration, () => _onExpired(generation));
 
-    final Duration fadeDelay = duration - ref.read(sleepTimerFadeDurationProvider);
-    if (fadeDelay > Duration.zero) {
-      _fadeStartTimer = Timer(fadeDelay, () => _startFade(generation));
+    final Duration tick = ref.read(sleepTimerFadeTickIntervalProvider);
+    if (!SleepFadeCurve.shouldFade(total: duration, tickInterval: tick)) {
+      return;
     }
+    final Duration window = SleepFadeCurve.windowFor(duration);
+    final Duration fadeDelay = duration - window;
+    if (fadeDelay <= Duration.zero) {
+      return;
+    }
+    _fadeStartTimer = Timer(
+      fadeDelay,
+      () => _startFade(generation, duration, expiresAt),
+    );
   }
 
   void start(Duration duration) {
@@ -178,7 +192,7 @@ class SleepTimerController extends _$SleepTimerController {
       duration: effectiveDuration,
     );
     _persist(expiresAt: expiresAt, duration: effectiveDuration);
-    _scheduleTimers(generation, effectiveDuration);
+    _scheduleTimers(generation, effectiveDuration, expiresAt);
   }
 
   void cancel() {
@@ -220,59 +234,80 @@ class SleepTimerController extends _$SleepTimerController {
     unawaited(_pauseAndClear(generation));
   }
 
-  /// 最后一段时长内把音量线性降到 0。
-  void _startFade(int generation) {
+  /// 进入渐弱窗口：以当前音量为基准，按曲线每 [tick] 推进一次。
+  void _startFade(int generation, Duration total, DateTime expiresAt) {
     if (_isDisposed || _isExpiring || generation != _generation) {
       return;
     }
-    final PlayerState playerState = ref.read(playerControllerProvider);
-    final double startVolume = playerState.volume;
-    if (startVolume <= 0.01) {
+    final double ceiling = ref.read(playerControllerProvider).volume;
+    if (ceiling <= 0.01) {
       // 本来就是静音，不需要渐弱。
       return;
     }
 
-    final Duration fadeDuration = ref.read(sleepTimerFadeDurationProvider);
-    final int stepMicros = fadeDuration.inMicroseconds ~/ _fadeSteps;
-    final Duration step = Duration(
-      microseconds: stepMicros <= 0 ? 1 : stepMicros,
-    );
+    _fadeTotal = total;
+    _fadeExpiresAt = expiresAt;
+    _fadeCeiling = ceiling;
+    _lastAppliedVolume = ceiling;
+    _lastGain = 1;
 
-    _volumeBeforeFade = startVolume;
     if (state.isActive && !state.isFadingOut) {
       state = state.copyWith(isFadingOut: true);
     }
 
-    final PlayerController player = ref.read(
-      playerControllerProvider.notifier,
-    );
-    int tick = 0;
-    _fadeTicker = Timer.periodic(step, (Timer timer) {
-      if (_isDisposed || generation != _generation) {
+    final PlayerController player = ref.read(playerControllerProvider.notifier);
+    final Duration tick = ref.read(sleepTimerFadeTickIntervalProvider);
+    _fadeTicker = Timer.periodic(tick, (Timer timer) {
+      if (_isDisposed || generation != _generation || _isExpiring) {
         timer.cancel();
         _fadeTicker = null;
         return;
       }
-      tick += 1;
-      final double ratio = (1 - tick / _fadeSteps).clamp(0.0, 1.0);
-      unawaited(player.setVolume(startVolume * ratio));
-      if (tick >= _fadeSteps) {
-        timer.cancel();
-        _fadeTicker = null;
-      }
+      _applyFadeTick(player);
     });
   }
 
-  /// 停掉渐弱流程；[restoreVolume] 为真时把音量恢复成渐弱前的值。
+  void _applyFadeTick(PlayerController player) {
+    final Duration? total = _fadeTotal;
+    final DateTime? expiresAt = _fadeExpiresAt;
+    if (total == null || expiresAt == null) {
+      return;
+    }
+    final Duration remaining = expiresAt.difference(DateTime.now());
+    if (remaining <= Duration.zero) {
+      return;
+    }
+
+    // 用户手动调过音量 → 以新音量作为基准，不跟用户抢。
+    final double current = ref.read(playerControllerProvider).volume;
+    if ((current - _lastAppliedVolume).abs() > 0.02 && _lastGain > 0.001) {
+      _fadeCeiling = (current / _lastGain).clamp(0.0, 1.0);
+    }
+
+    final double gain = SleepFadeCurve.gainFor(
+      total: total,
+      remaining: remaining,
+    );
+    _lastGain = gain;
+
+    final double target = (_fadeCeiling * gain).clamp(0.0, 1.0);
+    if ((target - _lastAppliedVolume).abs() < 0.005) {
+      return;
+    }
+    _lastAppliedVolume = target;
+    unawaited(player.applyTransientVolume(target));
+  }
+
+  /// 停掉渐弱流程；[restoreVolume] 为真时把音量恢复成渐弱前的基准值。
   void _stopFade({required bool restoreVolume}) {
     _fadeStartTimer?.cancel();
     _fadeStartTimer = null;
     _fadeTicker?.cancel();
     _fadeTicker = null;
+    _fadeTotal = null;
+    _fadeExpiresAt = null;
     if (restoreVolume) {
       unawaited(_restoreVolumeAfterFade());
-    } else {
-      _volumeBeforeFade = null;
     }
     if (state.isActive && state.isFadingOut) {
       state = state.copyWith(isFadingOut: false);
@@ -280,9 +315,11 @@ class SleepTimerController extends _$SleepTimerController {
   }
 
   Future<void> _restoreVolumeAfterFade() async {
-    final double? volume = _volumeBeforeFade;
-    _volumeBeforeFade = null;
-    if (volume == null || volume <= 0 || _isDisposed) {
+    final double volume = _fadeCeiling;
+    final bool wasFading = _lastGain < 0.999;
+    _lastGain = 1;
+    _lastAppliedVolume = volume;
+    if (!wasFading || volume <= 0 || _isDisposed) {
       return;
     }
     try {

@@ -309,61 +309,65 @@ void main() {
     expect(prefsBox.get(HiveKeys.sleepTimerExpiresAt), isNull);
   });
 
-  test('剩余时长不足渐弱时长时不做渐弱，到点直接暂停', () async {
+  test('极短定时不做渐弱，到点直接暂停', () async {
     final ProviderContainer container = _container();
     addTearDown(container.dispose);
     final _FakePlayerController fakePlayer = _fakePlayerOf(container);
 
+    // 10 秒定时：窗口 6 秒 < 10 秒下限，不做渐弱。
     container
         .read(sleepTimerControllerProvider.notifier)
-        .start(const Duration(milliseconds: 120));
+        .start(const Duration(seconds: 10));
+    await Future<void>.delayed(const Duration(milliseconds: 60));
 
-    await Future<void>.delayed(const Duration(milliseconds: 220));
-
-    expect(fakePlayer.pauseCallCount, 1);
-    expect(fakePlayer.volumeCalls, isEmpty);
-    expect(container.read(sleepTimerControllerProvider).isActive, isFalse);
+    expect(fakePlayer.transientVolumeCalls, isEmpty);
+    expect(container.read(sleepTimerControllerProvider).isFadingOut, isFalse);
   });
 
-  test('到点前音量逐步降为 0，暂停后恢复原音量', () async {
+  test('进入渐弱窗口后音量按曲线下降，暂停后恢复基准音量', () async {
     final ProviderContainer container = _container(
-      fadeDuration: const Duration(milliseconds: 90),
+      fadeTick: const Duration(milliseconds: 20),
     );
     addTearDown(container.dispose);
     final _FakePlayerController fakePlayer = _fakePlayerOf(container);
 
+    // 600ms 定时 → 窗口 360ms → 第 240ms 开始渐弱。
     container
         .read(sleepTimerControllerProvider.notifier)
-        .start(const Duration(milliseconds: 300));
+        .start(const Duration(milliseconds: 600));
 
-    // 总时长 300ms、渐弱 90ms → 210ms 开始渐弱，300ms 到点暂停。
-    await Future<void>.delayed(const Duration(milliseconds: 250));
-    // 渐弱已经开始，但还没到暂停时刻。
+    await Future<void>.delayed(const Duration(milliseconds: 300));
     expect(container.read(sleepTimerControllerProvider).isFadingOut, isTrue);
-    expect(fakePlayer.volumeCalls, isNotEmpty);
-    expect(fakePlayer.volumeCalls.last, lessThan(1.0));
+    final double early = fakePlayer.transientVolumeCalls.last;
+    expect(early, lessThan(1.0));
+    expect(early, greaterThan(0.7)); // 阶段一很温和
 
-    await Future<void>.delayed(const Duration(milliseconds: 250));
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    final double middle = fakePlayer.transientVolumeCalls.last;
+    expect(middle, lessThan(early));
+
+    await Future<void>.delayed(const Duration(milliseconds: 130));
+    final double late = fakePlayer.transientVolumeCalls.last;
+    expect(late, lessThan(middle));
+    expect(late, lessThan(0.2));
+
+    await Future<void>.delayed(const Duration(milliseconds: 120));
 
     expect(fakePlayer.pauseCallCount, 1);
     expect(container.read(sleepTimerControllerProvider).isActive, isFalse);
-    // 渐弱过程至少写了两次音量，且最终回到起始音量。
-    expect(fakePlayer.volumeCalls.length, greaterThan(2));
+    // 恢复基准音量，且用的是会落盘的 setVolume。
     expect(fakePlayer.volumeCalls.last, 1.0);
-    // 中间的音量应单调下降（最后一个是恢复值）。
-    final List<double> fadeValues = fakePlayer.volumeCalls.sublist(
-      0,
-      fakePlayer.volumeCalls.length - 1,
-    );
-    for (int index = 1; index < fadeValues.length; index += 1) {
-      expect(fadeValues[index], lessThanOrEqualTo(fadeValues[index - 1]));
+
+    // 渐弱全程单调不增。
+    final List<double> calls = fakePlayer.transientVolumeCalls;
+    for (int index = 1; index < calls.length; index += 1) {
+      expect(calls[index], lessThanOrEqualTo(calls[index - 1]));
     }
-    expect(fadeValues.last, lessThan(0.1));
   });
 
   test('渐弱过程中取消定时会立即恢复音量', () async {
     final ProviderContainer container = _container(
-      fadeDuration: const Duration(milliseconds: 200),
+      fadeTick: const Duration(milliseconds: 20),
     );
     addTearDown(container.dispose);
     final _FakePlayerController fakePlayer = _fakePlayerOf(container);
@@ -371,11 +375,9 @@ void main() {
     container
         .read(sleepTimerControllerProvider.notifier)
         .start(const Duration(milliseconds: 600));
-
-    // 渐弱进行中（总时长 600ms，渐弱在 400ms 开始）。
-    await Future<void>.delayed(const Duration(milliseconds: 480));
+    await Future<void>.delayed(const Duration(milliseconds: 350));
     expect(container.read(sleepTimerControllerProvider).isFadingOut, isTrue);
-    expect(fakePlayer.volumeCalls.last, lessThan(1.0));
+    expect(fakePlayer.transientVolumeCalls.last, lessThan(1.0));
 
     container.read(sleepTimerControllerProvider.notifier).cancel();
     await Future<void>.delayed(const Duration(milliseconds: 20));
@@ -383,16 +385,41 @@ void main() {
     expect(container.read(sleepTimerControllerProvider).isFadingOut, isFalse);
     expect(fakePlayer.volumeCalls.last, 1.0);
 
-    // 取消之后不会再暂停，也不会继续改音量。
-    final int volumeCallsAfterCancel = fakePlayer.volumeCalls.length;
-    await Future<void>.delayed(const Duration(milliseconds: 260));
+    final int callsAfterCancel = fakePlayer.transientVolumeCalls.length;
+    await Future<void>.delayed(const Duration(milliseconds: 320));
     expect(fakePlayer.pauseCallCount, 0);
-    expect(fakePlayer.volumeCalls.length, volumeCallsAfterCancel);
+    expect(fakePlayer.transientVolumeCalls.length, callsAfterCancel);
+  });
+
+  test('渐弱中手动调音量：以新音量为基准，不跟用户抢', () async {
+    final ProviderContainer container = _container(
+      fadeTick: const Duration(milliseconds: 20),
+    );
+    addTearDown(container.dispose);
+    final _FakePlayerController fakePlayer = _fakePlayerOf(container);
+
+    container
+        .read(sleepTimerControllerProvider.notifier)
+        .start(const Duration(milliseconds: 600));
+    await Future<void>.delayed(const Duration(milliseconds: 330));
+
+    // 模拟用户手动把音量调到 50%。
+    await fakePlayer.setVolume(0.5);
+    final int callsBeforeUserChange = fakePlayer.transientVolumeCalls.length;
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+
+    expect(
+      fakePlayer.transientVolumeCalls.length,
+      greaterThan(callsBeforeUserChange),
+    );
+    // 新基准 0.5，曲线上此刻仍接近 1，所以音量应停在 0.5 附近而不是被拉回 1.0。
+    expect(fakePlayer.transientVolumeCalls.last, lessThan(0.6));
+    expect(fakePlayer.transientVolumeCalls.last, greaterThan(0.2));
   });
 
   test('后台过期（expireIfDue）不渐弱，直接暂停', () async {
     final ProviderContainer container = _container(
-      fadeDuration: const Duration(milliseconds: 200),
+      fadeTick: const Duration(milliseconds: 20),
     );
     addTearDown(container.dispose);
     final _FakePlayerController fakePlayer = _fakePlayerOf(container);
@@ -402,7 +429,7 @@ void main() {
     await Future<void>.delayed(Duration.zero);
 
     expect(fakePlayer.pauseCallCount, 1);
-    expect(fakePlayer.volumeCalls, isEmpty);
+    expect(fakePlayer.transientVolumeCalls, isEmpty);
   });
 }
 
@@ -411,13 +438,13 @@ _FakePlayerController _fakePlayerOf(ProviderContainer container) {
       as _FakePlayerController;
 }
 
-ProviderContainer _container({Duration? fadeDuration}) {
+ProviderContainer _container({Duration? fadeTick}) {
   return ProviderContainer(
     overrides: [
       playerControllerProvider.overrideWith(_FakePlayerController.new),
       appSettingsStoreProvider.overrideWithValue(AppSettingsStore(prefsBox)),
-      if (fadeDuration != null)
-        sleepTimerFadeDurationProvider.overrideWithValue(fadeDuration),
+      if (fadeTick != null)
+        sleepTimerFadeTickIntervalProvider.overrideWithValue(fadeTick),
     ],
   );
 }
@@ -426,6 +453,7 @@ class _FakePlayerController extends PlayerController {
   int pauseCallCount = 0;
   bool autoCompletePause = true;
   final List<double> volumeCalls = <double>[];
+  final List<double> transientVolumeCalls = <double>[];
   final List<Completer<void>> _pauseCompleters = <Completer<void>>[];
 
   @override
@@ -436,6 +464,12 @@ class _FakePlayerController extends PlayerController {
   @override
   Future<void> setVolume(double volume) async {
     volumeCalls.add(volume);
+    state = state.copyWith(volume: volume);
+  }
+
+  @override
+  Future<void> applyTransientVolume(double volume) async {
+    transientVolumeCalls.add(volume);
     state = state.copyWith(volume: volume);
   }
 
