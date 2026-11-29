@@ -134,22 +134,44 @@ class _FeatureRow extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: <Widget>[
-              for (final HotPlaylist playlist in featured)
-                Padding(
-                  padding: EdgeInsets.only(
-                    right: playlist == featured.last ? 0 : AppSpacing.sm + 2,
-                  ),
-                  child: HotPlaylistFeatureCard(
-                    playlist: playlist,
-                    onTap: () => onTap(playlist),
-                  ),
+        LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            if (constraints.maxWidth >= AppSizes.wideSectionBreakpoint) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: Wrap(
+                  spacing: AppSpacing.sm + 2,
+                  runSpacing: AppSpacing.md,
+                  children: <Widget>[
+                    for (final HotPlaylist playlist in featured)
+                      HotPlaylistFeatureCard(
+                        playlist: playlist,
+                        onTap: () => onTap(playlist),
+                      ),
+                  ],
                 ),
-            ],
-          ),
+              );
+            }
+            return SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: <Widget>[
+                  for (final HotPlaylist playlist in featured)
+                    Padding(
+                      padding: EdgeInsets.only(
+                        right: playlist == featured.last
+                            ? 0
+                            : AppSpacing.sm + 2,
+                      ),
+                      child: HotPlaylistFeatureCard(
+                        playlist: playlist,
+                        onTap: () => onTap(playlist),
+                      ),
+                    ),
+                ],
+              ),
+            );
+          },
         ),
       ],
     );

@@ -28,6 +28,9 @@ abstract final class AppSizes {
   static const double listCover = 48;
   static const double minTapTarget = 48;
   static const double minIconTapTarget = 44;
+
+  /// 超过这个宽度就把横向滚动的内容排成多列（桌面/大屏）。
+  static const double wideSectionBreakpoint = 720;
 }
 
 /// 动效 token：短交互、常规过渡、滚动/入场三段，统一曲线并尊重系统「减弱动效」。

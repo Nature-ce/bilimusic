@@ -180,17 +180,34 @@ class _DailyWall extends ConsumerWidget {
                 .retry(),
           )
         else
-          SizedBox(
-            height: _DailyWallCard.height + 10,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.fromLTRB(2, 9, 2, 0),
-              itemCount: preview.length,
-              separatorBuilder: (BuildContext context, int index) =>
-                  const SizedBox(width: 10),
-              itemBuilder: (BuildContext context, int index) =>
-                  _DailyWallCard(pick: preview[index], rank: index + 1),
-            ),
+          LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints constraints) {
+              if (constraints.maxWidth >= AppSizes.wideSectionBreakpoint) {
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(2, 9, 2, 0),
+                  child: Wrap(
+                    spacing: 10,
+                    runSpacing: 12,
+                    children: <Widget>[
+                      for (int index = 0; index < preview.length; index += 1)
+                        _DailyWallCard(pick: preview[index], rank: index + 1),
+                    ],
+                  ),
+                );
+              }
+              return SizedBox(
+                height: _DailyWallCard.height + 10,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.fromLTRB(2, 9, 2, 0),
+                  itemCount: preview.length,
+                  separatorBuilder: (BuildContext context, int index) =>
+                      const SizedBox(width: 10),
+                  itemBuilder: (BuildContext context, int index) =>
+                      _DailyWallCard(pick: preview[index], rank: index + 1),
+                ),
+              );
+            },
           ),
       ],
     );
@@ -406,41 +423,61 @@ class _ChartCardRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 2),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          for (final MusicChartPlatform platform in MusicChartPlatform.values)
-            Padding(
-              padding: EdgeInsets.only(
-                right: platform == MusicChartPlatform.values.last
-                    ? 0
-                    : AppSpacing.md,
-              ),
-              child: Builder(
-                builder: (BuildContext context) {
-                  final MusicChartEntry entry =
-                      state.entryOf(platform) ??
-                      MusicChartEntry(
-                        chart: MusicChartCatalog.defaultChartOf(platform),
-                      );
-                  return HomeChartPlatformCard(
-                    entry: entry,
-                    onOpen: () => context.push('/home/charts/${platform.name}'),
-                    onPlay: () {
-                      if (entry.tracks.isNotEmpty) {
-                        onPlay(entry.tracks.first);
-                      }
-                    },
-                    onTrackTap: onTrackTap,
-                  );
-                },
-              ),
+    Widget cardFor(MusicChartPlatform platform) {
+      final MusicChartEntry entry =
+          state.entryOf(platform) ??
+          MusicChartEntry(chart: MusicChartCatalog.defaultChartOf(platform));
+      return HomeChartPlatformCard(
+        entry: entry,
+        onOpen: () => context.push('/home/charts/${platform.name}'),
+        onPlay: () {
+          if (entry.tracks.isNotEmpty) {
+            onPlay(entry.tracks.first);
+          }
+        },
+        onTrackTap: onTrackTap,
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        if (constraints.maxWidth >= AppSizes.wideSectionBreakpoint) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                for (final MusicChartPlatform platform
+                    in MusicChartPlatform.values) ...<Widget>[
+                  if (platform != MusicChartPlatform.values.first)
+                    const SizedBox(width: AppSpacing.md),
+                  Expanded(child: cardFor(platform)),
+                ],
+              ],
             ),
-        ],
-      ),
+          );
+        }
+
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              for (final MusicChartPlatform platform
+                  in MusicChartPlatform.values)
+                Padding(
+                  padding: EdgeInsets.only(
+                    right: platform == MusicChartPlatform.values.last
+                        ? 0
+                        : AppSpacing.md,
+                  ),
+                  child: cardFor(platform),
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
