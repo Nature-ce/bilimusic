@@ -250,6 +250,41 @@ void main() {
     expect(state.queue.length, 2);
     await player.shutdown();
   });
+
+  test('冷启动恢复队列不加载音源，也不激活音频会话', () async {
+    final _PlaybackEngine engine = _PlaybackEngine();
+    final _MemoryQueueRepository queueRepository = _MemoryQueueRepository(
+      snapshot: PersistedPlaybackQueue(
+        queue: <PersistedPlayableItem>[
+          PersistedPlayableItem.fromPlayableItem(_first),
+          PersistedPlayableItem.fromPlayableItem(_second),
+        ],
+        currentQueueIndex: 1,
+        resumePositionMs: 42000,
+      ),
+    );
+    final ProviderContainer container = _playbackContainer(
+      engine,
+      queueRepository: queueRepository,
+    );
+    addTearDown(container.dispose);
+    final PlayerController player = container.read(
+      playerControllerProvider.notifier,
+    );
+
+    await player.restoreFromPersistence();
+
+    final PlayerState state = container.read(playerControllerProvider);
+    expect(engine.sources, isEmpty, reason: '没按播放就不该解析并加载播放地址');
+    expect(engine.playCalls, 0);
+    expect(state.isReady, isFalse);
+    expect(state.isPlaying, isFalse);
+    expect(state.queue.length, 2);
+    expect(state.currentQueueIndex, 1);
+    expect(state.position, const Duration(seconds: 42));
+
+    await player.shutdown();
+  });
 }
 
 class _SessionBarrier {
@@ -278,6 +313,7 @@ ProviderContainer _playbackContainer(
   _PlaybackEngine engine, {
   _SourceLookupCache? cache,
   String? queueSourceLabel,
+  _MemoryQueueRepository? queueRepository,
 }) {
   const MethodChannel channel = MethodChannel(
     'dev.fluttercommunity.plus/connectivity',
@@ -301,7 +337,7 @@ ProviderContainer _playbackContainer(
         cache ?? _SourceLookupCache(block: false),
       ),
       playerQueueLocalRepositoryProvider.overrideWithValue(
-        _MemoryQueueRepository(),
+        queueRepository ?? _MemoryQueueRepository(),
       ),
       playerResumePositionRepositoryProvider.overrideWithValue(
         _MemoryResumePositionRepository(),
@@ -462,8 +498,18 @@ class _UnusedCache implements PlayerAudioCacheRepository {
 }
 
 class _MemoryQueueRepository implements PlayerQueueLocalRepository {
+  _MemoryQueueRepository({this.snapshot});
+
+  final PersistedPlaybackQueue? snapshot;
+
+  @override
+  PersistedPlaybackQueue? load() => snapshot;
+
   @override
   Future<void> save(PersistedPlaybackQueue snapshot) async {}
+
+  @override
+  Future<void> clear() async {}
 
   @override
   noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

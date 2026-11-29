@@ -839,6 +839,9 @@ class PlayerController extends Notifier<PlayerState>
       currentIndex: restoredIndex,
     );
     _resetEnginePlaybackSnapshot();
+    // 只恢复队列与续播位置，不解析播放地址、不激活音频会话：用户还没按播放，
+    // 这时去抢音频焦点会打断正在放歌的其它 App。真正的加载交给第一次
+    // play()/切歌（play() 里对 isReady == false 已有兜底）。
     state = state.copyWith(
       queue: List<PlayableItem>.unmodifiable(restoredQueue),
       currentQueueIndex: restoredIndex,
@@ -849,7 +852,7 @@ class PlayerController extends Notifier<PlayerState>
       chapters: const <PlaybackChapter>[],
       audioStream: null,
       duration: null,
-      position: Duration.zero,
+      position: resumePosition,
       bufferedPosition: Duration.zero,
       isLoading: false,
       isReady: false,
@@ -859,29 +862,9 @@ class PlayerController extends Notifier<PlayerState>
       errorMessage: null,
     );
     _publishPlaybackState();
-
-    final bool restored = await _session.load(
-      restoredIndex,
-      autoplay: false,
-      initialPosition: resumePosition,
-      generation: generation,
-      persistAfterLoad: false,
-    );
-    if (!restored || !_isCurrentGeneration(generation)) {
-      return;
-    }
-
-    await _audioEngine.pause();
     if (!_isCurrentGeneration(generation)) {
       return;
     }
-
-    state = state.copyWith(
-      isPlaying: false,
-      isBuffering: false,
-      position: resumePosition,
-    );
-    _publishPlaybackState();
     await _persistQueueSnapshot();
   }
 
