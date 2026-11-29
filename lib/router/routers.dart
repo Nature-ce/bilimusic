@@ -6,6 +6,7 @@ import 'package:bilimusic/feature/daily/ui/daily_recommendation_page.dart';
 import 'package:bilimusic/feature/download/ui/downloads_page.dart';
 import 'package:bilimusic/feature/auth/ui/auth_page.dart';
 import 'package:bilimusic/feature/favorites/ui/desktop/desktop_favorite_collection_page.dart';
+import 'package:bilimusic/feature/favorites/ui/desktop/desktop_playlists_page.dart';
 import 'package:bilimusic/feature/favorites/ui/favorite_collection_page.dart';
 import 'package:bilimusic/feature/home/domain/hot_playlist.dart';
 import 'package:bilimusic/feature/home/domain/music_chart.dart';
@@ -256,7 +257,7 @@ final List<Map<String, dynamic>> mobileHiddenBranches = [
 ];
 
 final List<Map<String, dynamic>> desktopTabs = [
-  ...mobileTabs,
+  ...mobileTabs.map(_desktopTabWithDesktopRoutes),
   {
     'path': '/search',
     'builder': (context, state) => const SearchPage(),
@@ -319,6 +320,23 @@ final List<Map<String, dynamic>> desktopTabs = [
     },
   },
 ];
+
+/// 桌面端分支在 /profile 下补自己的子路由，手机端的 mobileTabs 保持不动。
+Map<String, dynamic> _desktopTabWithDesktopRoutes(Map<String, dynamic> tab) {
+  if (tab['path'] != '/profile') {
+    return tab;
+  }
+  return <String, dynamic>{
+    ...tab,
+    'routes': <RouteBase>[
+      ...(tab['routes'] as List<RouteBase>? ?? const <RouteBase>[]),
+      GoRoute(
+        path: 'playlists',
+        builder: (context, state) => const DesktopPlaylistsPage(),
+      ),
+    ],
+  };
+}
 
 final List<Map<String, dynamic>> desktopHiddenBranches = [
   {

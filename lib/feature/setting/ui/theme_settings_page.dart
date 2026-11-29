@@ -93,7 +93,11 @@ class ThemeSettingsPage extends ConsumerWidget {
               ),
             ],
           ),
-          SettingsInfoNote(text: '深色模式与主题颜色会立即生效；玻璃材质在部分低端设备上可能影响滚动流畅度，可随时关闭。'),
+          SettingsInfoNote(
+            text: PlatformUtil.isMobile
+                ? '深色模式与主题颜色会立即生效；玻璃材质在部分低端设备上可能影响滚动流畅度，可随时关闭。'
+                : '深色模式与主题颜色会立即生效。',
+          ),
         ],
       ),
     );

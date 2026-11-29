@@ -1,3 +1,5 @@
+import 'package:bilimusic/common/util/platform_util.dart';
+import 'package:bilimusic/core/theme/desktop_chinese_font.dart';
 import 'package:flutter/material.dart';
 
 /// 统一的间距栅格（8pt 体系，配合 4pt 微调）。
@@ -45,41 +47,59 @@ abstract final class AppMotion {
 }
 
 /// 字阶：页面标题 / 分区标题 / 列表主文案 / 辅助信息，统一从 ColorScheme 取色。
+///
+/// 桌面端的正文字体是在 TextTheme 上统一 apply 的，这里返回的是独立 TextStyle，
+/// 不补上字体家族就会回落到系统字体（和 App 其它文字不是一套字形）。
 abstract final class AppTextStyles {
+  static TextStyle _desktopFamily(TextStyle style) {
+    if (!PlatformUtil.isDesktop) {
+      return style;
+    }
+    return style.copyWith(fontFamily: DesktopChineseFont.fontFamily);
+  }
+
   static TextStyle pageTitleFrom(ColorScheme colors) {
-    return TextStyle(
-      fontSize: 20,
-      fontWeight: FontWeight.w800,
-      letterSpacing: -0.4,
-      height: 1.15,
-      color: colors.onSurface,
+    return _desktopFamily(
+      TextStyle(
+        fontSize: 20,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.4,
+        height: 1.15,
+        color: colors.onSurface,
+      ),
     );
   }
 
   static TextStyle sectionTitleFrom(ColorScheme colors) {
-    return TextStyle(
-      fontSize: 16,
-      fontWeight: FontWeight.w800,
-      letterSpacing: -0.3,
-      height: 1.2,
-      color: colors.onSurface,
+    return _desktopFamily(
+      TextStyle(
+        fontSize: 16,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.3,
+        height: 1.2,
+        color: colors.onSurface,
+      ),
     );
   }
 
   static TextStyle listTitleFrom(ColorScheme colors) {
-    return TextStyle(
-      fontSize: 14,
-      fontWeight: FontWeight.w600,
-      height: 1.25,
-      color: colors.onSurface,
+    return _desktopFamily(
+      TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+        height: 1.25,
+        color: colors.onSurface,
+      ),
     );
   }
 
   static TextStyle metaFrom(ColorScheme colors, {double fontSize = 12}) {
-    return TextStyle(
-      fontSize: fontSize,
-      height: 1.35,
-      color: colors.onSurfaceVariant,
+    return _desktopFamily(
+      TextStyle(
+        fontSize: fontSize,
+        height: 1.35,
+        color: colors.onSurfaceVariant,
+      ),
     );
   }
 

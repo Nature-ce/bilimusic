@@ -300,6 +300,7 @@ class _DesktopPlayerPageState extends ConsumerState<DesktopPlayerPage> {
       tag: 'player_comments_panel',
       context: context,
       width: 520,
+      backgroundColor: Colors.transparent,
       builder: (BuildContext context) => CommentPage(
         target: CommentTarget.video(
           aid: item.aid,

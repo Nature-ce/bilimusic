@@ -8,6 +8,7 @@ import 'package:bilimusic/feature/favorites/domain/bili_favorite_collection_page
 import 'package:bilimusic/feature/favorites/domain/favorite_collection.dart';
 import 'package:bilimusic/feature/favorites/domain/favorites_state.dart';
 import 'package:bilimusic/feature/favorites/logic/favorites_controller.dart';
+import 'package:bilimusic/feature/favorites/ui/desktop/desktop_playlists_page.dart';
 import 'package:bilimusic/feature/profile/ui/desktop_profile_sidebar.dart';
 import 'package:bilimusic/feature/profile/ui/profile_page.dart';
 import 'package:bilimusic/feature/recent/domain/recent_playback_entry.dart';
@@ -103,6 +104,7 @@ void main() {
             desktop: desktop,
             favorites: _Favorites(FavoritesState(collections: [collection])),
             loggedIn: collection.isRemote,
+            desktopCollectionsPage: desktop && !collection.isSystem,
           );
           final Finder collectionTile = find.text(
             collection.isSystem ? (desktop ? '我喜欢' : '喜欢') : collection.name,
@@ -174,9 +176,10 @@ void main() {
             desktop: desktop,
             favorites: favorites,
             loggedIn: true,
+            desktopCollectionsPage: desktop,
           );
           await tester.tap(
-            desktop ? find.byTooltip('添加歌单') : find.byIcon(Icons.add_rounded),
+            desktop ? find.text('新建') : find.byIcon(Icons.add_rounded),
           );
           await tester.pumpAndSettle();
           if (flow == 'local') {
@@ -262,6 +265,7 @@ Future<ProviderContainer> _pumpProfile(
   required bool desktop,
   required _Favorites favorites,
   bool loggedIn = false,
+  bool desktopCollectionsPage = false,
   AppearanceSettingLogic Function()? appearance,
 }) async {
   tester.view.physicalSize = desktop
@@ -300,14 +304,16 @@ Future<ProviderContainer> _pumpProfile(
       container: container,
       child: MaterialApp(
         builder: FlutterSmartDialog.init(),
-        home: desktop
-            ? const Scaffold(
+        home: !desktop
+            ? const ProfilePage()
+            : desktopCollectionsPage
+            ? const DesktopPlaylistsPage()
+            : const Scaffold(
                 body: Align(
                   alignment: Alignment.centerLeft,
                   child: DesktopProfileSidebar(currentLocation: '/profile'),
                 ),
-              )
-            : const ProfilePage(),
+              ),
       ),
     ),
   );
