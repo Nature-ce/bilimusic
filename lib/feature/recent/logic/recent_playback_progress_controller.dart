@@ -9,7 +9,8 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'recent_playback_progress_controller.g.dart';
 
-const Duration recentProgressPersistInterval = Duration(seconds: 5);
+const Duration recentProgressStateInterval = Duration(seconds: 5);
+const Duration recentProgressDiskWriteInterval = Duration(seconds: 30);
 const Duration recentProgressMinimumPosition = Duration(seconds: 3);
 const Duration recentProgressCompletedTail = Duration(seconds: 5);
 const int recentProgressMaxEntries = 100;
@@ -24,6 +25,7 @@ class RecentPlaybackProgressController
   int _activePositionMs = 0;
   int? _activeDurationMs;
   DateTime _lastPersistedAt = DateTime.fromMillisecondsSinceEpoch(0);
+  DateTime _lastDiskWriteAt = DateTime.fromMillisecondsSinceEpoch(0);
 
   @override
   Map<String, int> build() {
@@ -99,7 +101,7 @@ class RecentPlaybackProgressController
     }
     if (!force &&
         DateTime.now().difference(_lastPersistedAt) <
-            recentProgressPersistInterval) {
+            recentProgressStateInterval) {
       return;
     }
     _flushActive(force: force);
@@ -143,7 +145,19 @@ class RecentPlaybackProgressController
     final Map<String, int> trimmed = _trim(next);
     state = trimmed;
     _lastPersistedAt = DateTime.now();
-    unawaited(_persistMap(trimmed));
+    _persistIfDue(trimmed, force: force);
+  }
+
+  // 界面进度每 5 秒更新一次就够了，但整张 map 的写盘没必要跟着这么勤，
+  // 攒到 30 秒写一次；暂停、切歌、拖动进度这些语义点仍然立刻落盘。
+  void _persistIfDue(Map<String, int> progress, {required bool force}) {
+    final DateTime now = DateTime.now();
+    if (!force &&
+        now.difference(_lastDiskWriteAt) < recentProgressDiskWriteInterval) {
+      return;
+    }
+    _lastDiskWriteAt = now;
+    unawaited(_persistMap(progress));
   }
 
   void _removeProgress(String stableId) {
@@ -153,6 +167,7 @@ class RecentPlaybackProgressController
     final Map<String, int> next = Map<String, int>.of(state)..remove(stableId);
     state = next;
     _lastPersistedAt = DateTime.now();
+    _lastDiskWriteAt = DateTime.now();
     unawaited(_persistMap(next));
   }
 

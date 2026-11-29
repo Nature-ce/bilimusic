@@ -158,6 +158,9 @@ class PlayerAudioCacheRepository {
   _downloadFile;
   final Future<void> Function(String key) _removeFile;
   final Map<String, Future<File>> _inflightDownloads = <String, Future<File>>{};
+  // 同一个进程内校验通过一次就够了：整首音频算一遍 SHA-256 要读完整文件，
+  // 每切回这首歌都重算一次纯属浪费。长度不符的文件不进这个集合。
+  final Set<String> _verifiedCacheKeys = <String>{};
   Future<void> _indexUpdates = Future<void>.value();
 
   String buildCacheKey({
@@ -346,16 +349,24 @@ class PlayerAudioCacheRepository {
   Future<CachedAudio?> _validated(AudioCacheMetadata metadata) async {
     final File? file = await _readCachedFile(metadata.cacheKey);
     if (file == null || !await file.exists()) {
+      _verifiedCacheKeys.remove(metadata.cacheKey);
       await _invalidate(metadata.cacheKey);
       return null;
     }
     final int length = await file.length();
-    final String hash = length > 0
-        ? (await sha256.bind(file.openRead()).first).toString()
-        : '';
-    if (length != metadata.byteLength || hash != metadata.sha256Hash) {
+    if (length != metadata.byteLength || length <= 0) {
+      _verifiedCacheKeys.remove(metadata.cacheKey);
       await _invalidate(metadata.cacheKey);
       return null;
+    }
+    if (!_verifiedCacheKeys.contains(metadata.cacheKey)) {
+      final String hash = (await sha256.bind(file.openRead()).first).toString();
+      if (hash != metadata.sha256Hash) {
+        _verifiedCacheKeys.remove(metadata.cacheKey);
+        await _invalidate(metadata.cacheKey);
+        return null;
+      }
+      _verifiedCacheKeys.add(metadata.cacheKey);
     }
     return CachedAudio(file: file, metadata: metadata);
   }

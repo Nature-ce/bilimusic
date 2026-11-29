@@ -965,6 +965,7 @@ class _PlayerController extends PlayerController {
     position: Duration(seconds: 2),
     duration: Duration(seconds: 15),
     isReady: true,
+    isPlaying: true,
   );
 
   void setPosition(Duration position) =>

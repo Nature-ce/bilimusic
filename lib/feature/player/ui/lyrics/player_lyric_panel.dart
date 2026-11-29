@@ -10,6 +10,7 @@ import 'package:bilimusic/feature/player/ui/lyrics/player_subtitle_document.dart
 import 'package:bilimusic/feature/player/ui/lyrics/player_subtitle_sheet.dart';
 import 'package:bilimusic/feature/player/domain/playable_item.dart';
 import 'package:bilimusic/feature/player/domain/player_state.dart';
+import 'package:bilimusic/feature/player/domain/player_lyric_settings.dart';
 import 'package:bilimusic/feature/player/logic/lyrics/lyric_source_policy.dart';
 import 'package:bilimusic/feature/player/logic/lyrics/player_lyric_settings_logic.dart';
 import 'package:bilimusic/feature/player/logic/display/player_display_metadata.dart';
@@ -54,7 +55,14 @@ class _PlayerLyricPanelState extends ConsumerState<PlayerLyricPanel> {
   String? _loadedStableId;
   String? _loadedRenderableLyrics;
   String? _loadedTranslationLyrics;
+  String? _loadedRawLyrics;
+  Duration? _loadedDuration;
   List<BiliSubtitleLine>? _loadedSubtitleLines;
+  LyricPreset? _presetCache;
+  ThemeData? _presetTheme;
+  PlayerLyricSettings? _presetSettings;
+  Color? _presetActiveColor;
+  bool? _presetReduceMotion;
 
   bool get _isDesktop => widget.variant == PlayerLyricPanelVariant.desktop;
 
@@ -320,6 +328,8 @@ class _PlayerLyricPanelState extends ConsumerState<PlayerLyricPanel> {
     _loadedSubtitleLines = subtitles.lines;
     _loadedRenderableLyrics = null;
     _loadedTranslationLyrics = null;
+    _loadedRawLyrics = null;
+    _loadedDuration = null;
     _lyricController.loadDocument(buildSubtitleDocument(subtitles.lines));
   }
 
@@ -341,9 +351,21 @@ class _PlayerLyricPanelState extends ConsumerState<PlayerLyricPanel> {
         ? resolveDisplayTranslationLyrics(metadataState.metadata)
         : null;
     final String? stableId = metadataState.stableId;
+    final Duration? duration = widget.state.duration;
+    // 渲染歌词由整首 LRC 逐字转换而来，成本远高于一次字符串比较；
+    // 输入没变时先短路，避免每次 build 都重算一遍再丢掉。
+    if (stableId != null &&
+        _loadedRenderableLyrics != null &&
+        _loadedStableId == stableId &&
+        _loadedRawLyrics == rawLyrics &&
+        _loadedDuration == duration &&
+        _loadedTranslationLyrics == translationLyrics) {
+      return;
+    }
+
     final String? renderableLyrics = PlayerUtil.buildRenderableLyrics(
       rawLyrics,
-      widget.state.duration,
+      duration,
     );
     if (renderableLyrics == null || stableId == null) {
       if (_loadedStableId != null ||
@@ -352,20 +374,18 @@ class _PlayerLyricPanelState extends ConsumerState<PlayerLyricPanel> {
         _loadedStableId = null;
         _loadedRenderableLyrics = null;
         _loadedTranslationLyrics = null;
+        _loadedRawLyrics = null;
+        _loadedDuration = null;
         _lyricController.clear();
       }
-      return;
-    }
-
-    if (_loadedStableId == stableId &&
-        _loadedRenderableLyrics == renderableLyrics &&
-        _loadedTranslationLyrics == translationLyrics) {
       return;
     }
 
     _loadedStableId = stableId;
     _loadedRenderableLyrics = renderableLyrics;
     _loadedTranslationLyrics = translationLyrics;
+    _loadedRawLyrics = rawLyrics;
+    _loadedDuration = duration;
     _lyricController.load(renderableLyrics, translation: translationLyrics);
   }
 
@@ -373,12 +393,35 @@ class _PlayerLyricPanelState extends ConsumerState<PlayerLyricPanel> {
     BuildContext context, {
     required bool useSubtitles,
   }) {
-    final LyricPreset preset = buildPlayerLyricPreset(
-      theme: Theme.of(context),
-      settings: ref.watch(playerLyricSettingsLogicProvider),
-      activeColor: widget.activeColor,
-      reduceMotion: MediaQuery.disableAnimationsOf(context),
-    ).copyWith(selectionForegroundBuilder: _buildSelectionForeground);
+    final ThemeData theme = Theme.of(context);
+    final PlayerLyricSettings settings = ref.watch(
+      playerLyricSettingsLogicProvider,
+    );
+    final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final LyricPreset? cached = _presetCache;
+    final bool reusable =
+        cached != null &&
+        identical(theme, _presetTheme) &&
+        _presetSettings == settings &&
+        _presetActiveColor == widget.activeColor &&
+        _presetReduceMotion == reduceMotion;
+
+    final LyricPreset preset;
+    if (reusable) {
+      preset = cached;
+    } else {
+      preset = buildPlayerLyricPreset(
+        theme: theme,
+        settings: settings,
+        activeColor: widget.activeColor,
+        reduceMotion: reduceMotion,
+      ).copyWith(selectionForegroundBuilder: _buildSelectionForeground);
+      _presetCache = preset;
+      _presetTheme = theme;
+      _presetSettings = settings;
+      _presetActiveColor = widget.activeColor;
+      _presetReduceMotion = reduceMotion;
+    }
     if (!useSubtitles) return preset;
     // 字幕与正规歌词共用同一套逐字高亮：预设的 simulateTiming 会把没有逐字
     // 时间戳的行按字符均分时值，从而跟随进度扫过。字幕只有长间奏缺省，

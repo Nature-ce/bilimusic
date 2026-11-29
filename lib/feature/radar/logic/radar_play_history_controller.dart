@@ -25,7 +25,9 @@ RadarPlayHistoryStore radarPlayHistoryStore(Ref ref) {
 /// 听了几遍），重启后还在，雷达靠它学习口味。
 @Riverpod(keepAlive: true)
 class RadarPlayHistoryController extends _$RadarPlayHistoryController {
-  static const Duration _persistInterval = Duration(seconds: 5);
+  // 与听歌统计同样的口径：播放中只在内存里累加，每 30 秒落盘一次；
+  // 切歌、播完、暂停、停止都会强制落盘，所以崩溃时最多丢当前曲目的最近 30 秒。
+  static const Duration _persistInterval = Duration(seconds: 30);
   static const Duration _minimumPlayed = Duration(seconds: 3);
 
   late final RadarPlayHistoryStore _store = ref.read(

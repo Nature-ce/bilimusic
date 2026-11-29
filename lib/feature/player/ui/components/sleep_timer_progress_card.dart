@@ -24,14 +24,28 @@ class _SleepTimerProgressCardState
   static const double _nodeSize = 24;
 
   Timer? _ticker;
+  ProviderSubscription<SleepTimerState>? _timerSubscription;
   int? _dragMinutes;
   bool _dragging = false;
 
   @override
   void initState() {
     super.initState();
-    // 每秒重建一次：剩余时间由 expiresAt - now 计算，天然跟着真实时钟走。
-    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+    _syncTicker(ref.read(sleepTimerControllerProvider));
+    _timerSubscription = ref.listenManual<SleepTimerState>(
+      sleepTimerControllerProvider,
+      (_, SleepTimerState next) => _syncTicker(next),
+    );
+  }
+
+  // 只有真的在倒计时时才需要每秒重建：未开启定时的时候这条刻度盘是静止的。
+  void _syncTicker(SleepTimerState timer) {
+    if (!timer.isActive || timer.expiresAt == null) {
+      _ticker?.cancel();
+      _ticker = null;
+      return;
+    }
+    _ticker ??= Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted && !_dragging) {
         setState(() {});
       }
@@ -40,6 +54,7 @@ class _SleepTimerProgressCardState
 
   @override
   void dispose() {
+    _timerSubscription?.close();
     _ticker?.cancel();
     _ticker = null;
     super.dispose();
