@@ -308,13 +308,116 @@ void main() {
 
     expect(prefsBox.get(HiveKeys.sleepTimerExpiresAt), isNull);
   });
+
+  test('剩余时长不足渐弱时长时不做渐弱，到点直接暂停', () async {
+    final ProviderContainer container = _container();
+    addTearDown(container.dispose);
+    final _FakePlayerController fakePlayer = _fakePlayerOf(container);
+
+    container
+        .read(sleepTimerControllerProvider.notifier)
+        .start(const Duration(milliseconds: 120));
+
+    await Future<void>.delayed(const Duration(milliseconds: 220));
+
+    expect(fakePlayer.pauseCallCount, 1);
+    expect(fakePlayer.volumeCalls, isEmpty);
+    expect(container.read(sleepTimerControllerProvider).isActive, isFalse);
+  });
+
+  test('到点前音量逐步降为 0，暂停后恢复原音量', () async {
+    final ProviderContainer container = _container(
+      fadeDuration: const Duration(milliseconds: 90),
+    );
+    addTearDown(container.dispose);
+    final _FakePlayerController fakePlayer = _fakePlayerOf(container);
+
+    container
+        .read(sleepTimerControllerProvider.notifier)
+        .start(const Duration(milliseconds: 300));
+
+    // 总时长 300ms、渐弱 90ms → 210ms 开始渐弱，300ms 到点暂停。
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    // 渐弱已经开始，但还没到暂停时刻。
+    expect(container.read(sleepTimerControllerProvider).isFadingOut, isTrue);
+    expect(fakePlayer.volumeCalls, isNotEmpty);
+    expect(fakePlayer.volumeCalls.last, lessThan(1.0));
+
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+
+    expect(fakePlayer.pauseCallCount, 1);
+    expect(container.read(sleepTimerControllerProvider).isActive, isFalse);
+    // 渐弱过程至少写了两次音量，且最终回到起始音量。
+    expect(fakePlayer.volumeCalls.length, greaterThan(2));
+    expect(fakePlayer.volumeCalls.last, 1.0);
+    // 中间的音量应单调下降（最后一个是恢复值）。
+    final List<double> fadeValues = fakePlayer.volumeCalls.sublist(
+      0,
+      fakePlayer.volumeCalls.length - 1,
+    );
+    for (int index = 1; index < fadeValues.length; index += 1) {
+      expect(fadeValues[index], lessThanOrEqualTo(fadeValues[index - 1]));
+    }
+    expect(fadeValues.last, lessThan(0.1));
+  });
+
+  test('渐弱过程中取消定时会立即恢复音量', () async {
+    final ProviderContainer container = _container(
+      fadeDuration: const Duration(milliseconds: 200),
+    );
+    addTearDown(container.dispose);
+    final _FakePlayerController fakePlayer = _fakePlayerOf(container);
+
+    container
+        .read(sleepTimerControllerProvider.notifier)
+        .start(const Duration(milliseconds: 600));
+
+    // 渐弱进行中（总时长 600ms，渐弱在 400ms 开始）。
+    await Future<void>.delayed(const Duration(milliseconds: 480));
+    expect(container.read(sleepTimerControllerProvider).isFadingOut, isTrue);
+    expect(fakePlayer.volumeCalls.last, lessThan(1.0));
+
+    container.read(sleepTimerControllerProvider.notifier).cancel();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+
+    expect(container.read(sleepTimerControllerProvider).isFadingOut, isFalse);
+    expect(fakePlayer.volumeCalls.last, 1.0);
+
+    // 取消之后不会再暂停，也不会继续改音量。
+    final int volumeCallsAfterCancel = fakePlayer.volumeCalls.length;
+    await Future<void>.delayed(const Duration(milliseconds: 260));
+    expect(fakePlayer.pauseCallCount, 0);
+    expect(fakePlayer.volumeCalls.length, volumeCallsAfterCancel);
+  });
+
+  test('后台过期（expireIfDue）不渐弱，直接暂停', () async {
+    final ProviderContainer container = _container(
+      fadeDuration: const Duration(milliseconds: 200),
+    );
+    addTearDown(container.dispose);
+    final _FakePlayerController fakePlayer = _fakePlayerOf(container);
+
+    container.read(sleepTimerControllerProvider.notifier).start(Duration.zero);
+    await container.read(sleepTimerControllerProvider.notifier).expireIfDue();
+    await Future<void>.delayed(Duration.zero);
+
+    expect(fakePlayer.pauseCallCount, 1);
+    expect(fakePlayer.volumeCalls, isEmpty);
+  });
 }
 
-ProviderContainer _container() {
+_FakePlayerController _fakePlayerOf(ProviderContainer container) {
+  return container.read(playerControllerProvider.notifier)
+      as _FakePlayerController;
+}
+
+ProviderContainer _container({Duration? fadeDuration}) {
   return ProviderContainer(
     overrides: [
       playerControllerProvider.overrideWith(_FakePlayerController.new),
       appSettingsStoreProvider.overrideWithValue(AppSettingsStore(prefsBox)),
+      if (fadeDuration != null)
+        sleepTimerFadeDurationProvider.overrideWithValue(fadeDuration),
     ],
   );
 }
@@ -322,11 +425,18 @@ ProviderContainer _container() {
 class _FakePlayerController extends PlayerController {
   int pauseCallCount = 0;
   bool autoCompletePause = true;
+  final List<double> volumeCalls = <double>[];
   final List<Completer<void>> _pauseCompleters = <Completer<void>>[];
 
   @override
   PlayerState build() {
     return const PlayerState();
+  }
+
+  @override
+  Future<void> setVolume(double volume) async {
+    volumeCalls.add(volume);
+    state = state.copyWith(volume: volume);
   }
 
   @override

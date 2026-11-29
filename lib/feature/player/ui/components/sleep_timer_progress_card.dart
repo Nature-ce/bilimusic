@@ -148,7 +148,8 @@ class _SleepTimerProgressCardState
                     ),
                   ),
                   Text(
-                    _valueTextOf(remaining),
+                    // 渐弱期间剩余时间已经是 0:00，直接显示倒计时会像“卡住了”。
+                    timer.isFadingOut ? '渐弱中' : _valueTextOf(remaining),
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontSize: 18,
                       fontWeight: FontWeight.w800,

@@ -43,7 +43,7 @@ final class RecentPlaybackControllerProvider
 }
 
 String _$recentPlaybackControllerHash() =>
-    r'e0cc98ab04a6b7a3d7076c0d9dab805f242a8afd';
+    r'9889f248a76b2ddb7ee395d68dfeb6205fa34407';
 
 abstract class _$RecentPlaybackController
     extends $Notifier<List<RecentPlaybackEntry>> {
