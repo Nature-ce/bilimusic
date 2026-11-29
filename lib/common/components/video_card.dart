@@ -98,6 +98,8 @@ class VideoCard extends ConsumerWidget {
                     height: 82,
                     child: CommonCachedImage(
                       imageUrl: data.coverUrl,
+                      width: 82,
+                      height: 82,
                       fit: BoxFit.cover,
                       borderRadius: BorderRadius.circular(8),
                       fallbackIcon: Icons.music_video_rounded,

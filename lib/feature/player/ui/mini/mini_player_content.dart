@@ -42,6 +42,8 @@ class MiniPlayerArtwork extends StatelessWidget {
               borderRadius: BorderRadius.circular(8),
               child: CommonCachedImage(
                 imageUrl: coverUrl,
+                width: _imageSize,
+                height: _imageSize,
                 fit: BoxFit.cover,
                 fallbackIcon: Icons.music_note_rounded,
                 iconColor: colorScheme.onSurfaceVariant,

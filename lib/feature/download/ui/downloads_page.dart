@@ -86,46 +86,77 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
     };
     final bool filterEmpty = visibleTasks.isEmpty && visibleTracks.isEmpty;
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      children: <Widget>[
-        DownloadSummaryCard(
-          trackCount: tracks.length,
-          totalBytes: state.totalBytes,
-          qualityLabel: _topQualityLabel(tracks),
-          onPlayAll: tracks.isEmpty || _manageMode
-              ? null
-              : () => _playAll(state),
+    return CustomScrollView(
+      slivers: <Widget>[
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          sliver: SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                DownloadSummaryCard(
+                  trackCount: tracks.length,
+                  totalBytes: state.totalBytes,
+                  qualityLabel: _topQualityLabel(tracks),
+                  onPlayAll: tracks.isEmpty || _manageMode
+                      ? null
+                      : () => _playAll(state),
+                ),
+                if (!_manageMode) ...<Widget>[
+                  const SizedBox(height: 14),
+                  DownloadFilterBar(
+                    selected: _filter,
+                    onSelected: _selectFilter,
+                  ),
+                ],
+                const SizedBox(height: 8),
+              ],
+            ),
+          ),
         ),
-        if (!_manageMode) ...<Widget>[
-          const SizedBox(height: 14),
-          DownloadFilterBar(selected: _filter, onSelected: _selectFilter),
-        ],
-        const SizedBox(height: 8),
         if (filterEmpty)
-          _buildFilterEmpty()
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            sliver: SliverToBoxAdapter(child: _buildFilterEmpty()),
+          )
         else ...<Widget>[
-          for (final DownloadTask task in visibleTasks)
-            DownloadTaskTile(
-              task: task,
-              queuePosition: queuePositions[task.contentId] ?? 0,
-              activeCount: activeTasks.length,
-              onRetry: () => _retryTask(task),
-              onDismiss: () => _dismissTask(task),
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            sliver: SliverList.builder(
+              itemCount: visibleTasks.length,
+              itemBuilder: (BuildContext context, int index) {
+                final DownloadTask task = visibleTasks[index];
+                return DownloadTaskTile(
+                  task: task,
+                  queuePosition: queuePositions[task.contentId] ?? 0,
+                  activeCount: activeTasks.length,
+                  onRetry: () => _retryTask(task),
+                  onDismiss: () => _dismissTask(task),
+                );
+              },
             ),
-          for (final DownloadedTrack track in visibleTracks)
-            DownloadedTrackTile(
-              track: track,
-              selectionMode: _manageMode,
-              selected: _selectedContentIds.contains(track.contentId),
-              onTap: () => _handleTrackTap(track, state),
-              onToggleSelection: () => _toggleSelection(track.contentId),
-              onLongPress: _manageMode
-                  ? null
-                  : () => _confirmDeleteTrack(track),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            sliver: SliverList.builder(
+              itemCount: visibleTracks.length,
+              itemBuilder: (BuildContext context, int index) {
+                final DownloadedTrack track = visibleTracks[index];
+                return DownloadedTrackTile(
+                  track: track,
+                  selectionMode: _manageMode,
+                  selected: _selectedContentIds.contains(track.contentId),
+                  onTap: () => _handleTrackTap(track, state),
+                  onToggleSelection: () => _toggleSelection(track.contentId),
+                  onLongPress: _manageMode
+                      ? null
+                      : () => _confirmDeleteTrack(track),
+                );
+              },
             ),
+          ),
         ],
-        const BottomPageSpacer(),
+        const SliverToBoxAdapter(child: BottomPageSpacer()),
       ],
     );
   }

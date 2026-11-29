@@ -473,61 +473,87 @@ class _FavoriteCollectionPageState extends ConsumerState<FavoriteCollectionPage>
             onNotification: _onScrollNotification,
             child: RefreshIndicator(
               onRefresh: () => _refresh(collection),
-              child: ListView(
+              child: CustomScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-                children: <Widget>[
-                  CollectionDetailHeader(
-                    coverUrl: _resolveCoverUrl(collection, items),
-                    chipLabel: collection.isRemote ? 'B站 · 收藏夹' : '本地 · 歌单',
-                    title: collection.name,
-                    meta: _buildMetaLabel(collection, items.length),
-                    subMeta: collection.isRemote ? '已与 B 站同步' : '仅保存在本机',
-                    coverFallbackIcon: collection.isLikedCollection
-                        ? Icons.favorite_rounded
-                        : Icons.queue_music_rounded,
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  CollectionActionRow(
-                    playAllKey: const Key('favoriteCollectionPlayAll'),
-                    canPlayAll: queueItems.isNotEmpty,
-                    onPlayAll: () =>
-                        unawaited(_playCollection(collection, queueItems)),
-                    downloadKey: const Key('favoriteCollectionDownload'),
-                    onDownload: () =>
-                        unawaited(_downloadCollection(collection, queueItems)),
-                    playAllLabel: '播放全部',
-                  ),
-                  const SizedBox(height: AppSpacing.xl),
-
-                  Row(
-                    children: <Widget>[
-                      Text(
-                        '歌曲',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const Spacer(),
-                      if (visibleItems.isNotEmpty)
-                        Text(
-                          '共 ${visibleItems.length} 首',
-                          style: AppTextStyles.meta(theme, fontSize: 11.5)
-                              .copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: theme.colorScheme.onSurfaceVariant,
+                slivers: <Widget>[
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    sliver: SliverToBoxAdapter(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          CollectionDetailHeader(
+                            coverUrl: _resolveCoverUrl(collection, items),
+                            chipLabel: collection.isRemote
+                                ? 'B站 · 收藏夹'
+                                : '本地 · 歌单',
+                            title: collection.name,
+                            meta: _buildMetaLabel(collection, items.length),
+                            subMeta: collection.isRemote
+                                ? '已与 B 站同步'
+                                : '仅保存在本机',
+                            coverFallbackIcon: collection.isLikedCollection
+                                ? Icons.favorite_rounded
+                                : Icons.queue_music_rounded,
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          CollectionActionRow(
+                            playAllKey: const Key('favoriteCollectionPlayAll'),
+                            canPlayAll: queueItems.isNotEmpty,
+                            onPlayAll: () => unawaited(
+                              _playCollection(collection, queueItems),
+                            ),
+                            downloadKey: const Key(
+                              'favoriteCollectionDownload',
+                            ),
+                            onDownload: () => unawaited(
+                              _downloadCollection(collection, queueItems),
+                            ),
+                            playAllLabel: '播放全部',
+                          ),
+                          const SizedBox(height: AppSpacing.xl),
+                          Row(
+                            children: <Widget>[
+                              Text(
+                                '歌曲',
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                ),
                               ),
-                        ),
-                    ],
+                              const Spacer(),
+                              if (visibleItems.isNotEmpty)
+                                Text(
+                                  '共 ${visibleItems.length} 首',
+                                  style:
+                                      AppTextStyles.meta(
+                                        theme,
+                                        fontSize: 11.5,
+                                      ).copyWith(
+                                        fontWeight: FontWeight.w700,
+                                        color:
+                                            theme.colorScheme.onSurfaceVariant,
+                                      ),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                        ],
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: AppSpacing.sm),
-                  ..._buildTrackSection(
+                  ..._buildTrackSlivers(
                     collection: collection,
                     items: items,
                     visibleItems: visibleItems,
                     queueItems: queueItems,
                   ),
-                  _buildRemoteLoadMoreFooter(collection.isRemote),
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+                    sliver: SliverToBoxAdapter(
+                      child: _buildRemoteLoadMoreFooter(collection.isRemote),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -537,7 +563,7 @@ class _FavoriteCollectionPageState extends ConsumerState<FavoriteCollectionPage>
     );
   }
 
-  List<Widget> _buildTrackSection({
+  List<Widget> _buildTrackSlivers({
     required FavoriteCollection collection,
     required List<FavoriteEntry> items,
     required List<FavoriteEntry> visibleItems,
@@ -545,33 +571,48 @@ class _FavoriteCollectionPageState extends ConsumerState<FavoriteCollectionPage>
   }) {
     if (items.isEmpty) {
       if (_syncState.isSyncing) {
-        return const <Widget>[_FavoriteTracksLoading()];
+        return const <Widget>[
+          SliverPadding(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            sliver: SliverToBoxAdapter(child: _FavoriteTracksLoading()),
+          ),
+        ];
       }
       if (_syncState.hasFailed) {
         return <Widget>[
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxl),
-            child: StatusView(
-              icon: Icons.wifi_off_rounded,
-              iconColor: Theme.of(context).colorScheme.error,
-              title: '网络歌单同步失败',
-              description: '请检查网络后重试。',
-              isRetrying: _syncState.isSyncing,
-              onRetry: _forceSync,
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            sliver: SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxl),
+                child: StatusView(
+                  icon: Icons.wifi_off_rounded,
+                  iconColor: Theme.of(context).colorScheme.error,
+                  title: '网络歌单同步失败',
+                  description: '请检查网络后重试。',
+                  isRetrying: _syncState.isSyncing,
+                  onRetry: _forceSync,
+                ),
+              ),
             ),
           ),
         ];
       }
       return <Widget>[
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxl),
-          child: StatusView(
-            icon: collection.isLikedCollection
-                ? Icons.favorite_border_rounded
-                : Icons.folder_open_rounded,
-            iconColor: Theme.of(context).colorScheme.primary,
-            title: '这个歌单还是空的',
-            description: '先去搜索页或者播放器点亮爱心，喜欢的内容会出现在这里。',
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          sliver: SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxl),
+              child: StatusView(
+                icon: collection.isLikedCollection
+                    ? Icons.favorite_border_rounded
+                    : Icons.folder_open_rounded,
+                iconColor: Theme.of(context).colorScheme.primary,
+                title: '这个歌单还是空的',
+                description: '先去搜索页或者播放器点亮爱心，喜欢的内容会出现在这里。',
+              ),
+            ),
           ),
         ),
       ];
@@ -579,30 +620,42 @@ class _FavoriteCollectionPageState extends ConsumerState<FavoriteCollectionPage>
 
     if (visibleItems.isEmpty) {
       return <Widget>[
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxl),
-          child: StatusView(
-            icon: Icons.search_off_rounded,
-            title: '没有结果？前往在线搜索试试',
-            actions: <Widget>[
-              TextButton.icon(
-                onPressed: () => context.push('/search'),
-                label: const Text('搜索'),
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          sliver: SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxl),
+              child: StatusView(
+                icon: Icons.search_off_rounded,
+                title: '没有结果？前往在线搜索试试',
+                actions: <Widget>[
+                  TextButton.icon(
+                    onPressed: () => context.push('/search'),
+                    label: const Text('搜索'),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ];
     }
 
     return <Widget>[
-      for (int index = 0; index < visibleItems.length; index += 1)
-        _buildTrackRow(
-          collection: collection,
-          queueItems: queueItems,
-          item: visibleItems[index],
-          index: index,
+      SliverPadding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        sliver: SliverList.builder(
+          itemCount: visibleItems.length,
+          itemBuilder: (BuildContext context, int index) {
+            return _buildTrackRow(
+              collection: collection,
+              queueItems: queueItems,
+              item: visibleItems[index],
+              index: index,
+            );
+          },
         ),
+      ),
     ];
   }
 

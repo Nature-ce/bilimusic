@@ -196,24 +196,36 @@ class _ChartDetailPageState extends ConsumerState<ChartDetailPage> {
       ),
       body: RefreshIndicator(
         onRefresh: _refresh,
-        child: ListView(
+        child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-          children: <Widget>[
+          slivers: <Widget>[
             ...detail.when<List<Widget>>(
               data: (ChartDetailData data) => _buildContent(data),
-              loading: () => const <Widget>[_ChartDetailLoading()],
+              loading: () => const <Widget>[
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  sliver: SliverToBoxAdapter(child: _ChartDetailLoading()),
+                ),
+              ],
               error: (Object error, StackTrace stackTrace) => <Widget>[
-                StatusView(
-                  icon: Icons.cloud_off_rounded,
-                  iconColor: colorScheme.error,
-                  title: '榜单加载失败',
-                  description: '网络不太稳定，请稍后重试',
-                  onRetry: _refresh,
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  sliver: SliverToBoxAdapter(
+                    child: StatusView(
+                      icon: Icons.cloud_off_rounded,
+                      iconColor: colorScheme.error,
+                      title: '榜单加载失败',
+                      description: '网络不太稳定，请稍后重试',
+                      onRetry: _refresh,
+                    ),
+                  ),
                 ),
               ],
             ),
-            const BottomPageSpacer(),
+            const SliverPadding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+              sliver: SliverToBoxAdapter(child: BottomPageSpacer()),
+            ),
           ],
         ),
       ),
@@ -227,60 +239,83 @@ class _ChartDetailPageState extends ConsumerState<ChartDetailPage> {
 
     if (tracks.isEmpty) {
       return <Widget>[
-        StatusView(
-          icon: Icons.queue_music_rounded,
-          title: '暂无曲目',
-          description: '这个榜单暂时没有可播放的歌曲',
-          onRetry: _refresh,
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          sliver: SliverToBoxAdapter(
+            child: StatusView(
+              icon: Icons.queue_music_rounded,
+              title: '暂无曲目',
+              description: '这个榜单暂时没有可播放的歌曲',
+              onRetry: _refresh,
+            ),
+          ),
         ),
       ];
     }
 
     return <Widget>[
-      CollectionDetailHeader(
-        coverUrl: tracks.first.coverUrl.trim(),
-        chipLabel: '${chart.platform.label} · 榜单',
-        title: chart.name,
-        meta: _isRefreshing
-            ? '共 ${tracks.length} 首 · 更新中…'
-            : '共 ${tracks.length} 首 · ${_formatUpdatedAt(data.updatedAtMs)} 更新',
-        subMeta: '按热度排序 · 数据来自${chart.platform.label}',
-      ),
-      const SizedBox(height: AppSpacing.lg),
-      CollectionActionRow(
-        playAllKey: const Key('chartDetailPlayAll'),
-        canPlayAll: true,
-        onPlayAll: () => _playAllTracks(tracks),
-        downloadKey: const Key('chartDetailDownload'),
-        onDownload: () => _downloadAllTracks(tracks),
-        downloadBusy: _isDownloading,
-        downloadResolved: _downloadResolved,
-        downloadTotal: _downloadTotal,
-        busy: _isPlayingAll,
-        playAllLabel: '播放全部',
-      ),
-      const SizedBox(height: AppSpacing.xl),
-      Row(
-        children: <Widget>[
-          Text(
-            '歌曲',
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w800,
-            ),
+      SliverPadding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        sliver: SliverToBoxAdapter(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              CollectionDetailHeader(
+                coverUrl: tracks.first.coverUrl.trim(),
+                chipLabel: '${chart.platform.label} · 榜单',
+                title: chart.name,
+                meta: _isRefreshing
+                    ? '共 ${tracks.length} 首 · 更新中…'
+                    : '共 ${tracks.length} 首 · ${_formatUpdatedAt(data.updatedAtMs)} 更新',
+                subMeta: '按热度排序 · 数据来自${chart.platform.label}',
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              CollectionActionRow(
+                playAllKey: const Key('chartDetailPlayAll'),
+                canPlayAll: true,
+                onPlayAll: () => _playAllTracks(tracks),
+                downloadKey: const Key('chartDetailDownload'),
+                onDownload: () => _downloadAllTracks(tracks),
+                downloadBusy: _isDownloading,
+                downloadResolved: _downloadResolved,
+                downloadTotal: _downloadTotal,
+                busy: _isPlayingAll,
+                playAllLabel: '播放全部',
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              Row(
+                children: <Widget>[
+                  Text(
+                    '歌曲',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.sm),
+            ],
           ),
-        ],
-      ),
-      const SizedBox(height: AppSpacing.sm),
-      for (final MusicChartTrack track in tracks)
-        TrackRowTile(
-          rank: track.rank,
-          title: track.title,
-          artist: track.artist,
-          coverUrl: track.coverUrl,
-          durationText: track.durationText,
-          isResolving: _resolvingTrackKey == track.key,
-          onTap: () => _playTrack(track),
         ),
+      ),
+      SliverPadding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        sliver: SliverList.builder(
+          itemCount: tracks.length,
+          itemBuilder: (BuildContext context, int index) {
+            final MusicChartTrack track = tracks[index];
+            return TrackRowTile(
+              rank: track.rank,
+              title: track.title,
+              artist: track.artist,
+              coverUrl: track.coverUrl,
+              durationText: track.durationText,
+              isResolving: _resolvingTrackKey == track.key,
+              onTap: () => _playTrack(track),
+            );
+          },
+        ),
+      ),
     ];
   }
 }

@@ -119,7 +119,7 @@ void main() {
     final _FakeChartRepository repository = await pumpPage(tester);
     expect(repository.fetchCalls, 1);
 
-    await tester.drag(find.byType(ListView), const Offset(0, 320));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 320));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 120));
 

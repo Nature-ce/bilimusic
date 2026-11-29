@@ -30,6 +30,7 @@ class UserAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    final double devicePixelRatio = MediaQuery.devicePixelRatioOf(context);
     final double avatarSize = radius * 2;
     final BadgeType? badgeType = _badgeType;
 
@@ -39,7 +40,7 @@ class UserAvatar extends StatelessWidget {
           child: SizedBox(
             width: avatarSize,
             height: avatarSize,
-            child: _buildAvatarImage(colorScheme, avatarSize),
+            child: _buildAvatarImage(colorScheme, avatarSize, devicePixelRatio),
           ),
         ),
         if (badgeType != null)
@@ -52,7 +53,11 @@ class UserAvatar extends StatelessWidget {
     );
   }
 
-  Widget _buildAvatarImage(ColorScheme colorScheme, double avatarSize) {
+  Widget _buildAvatarImage(
+    ColorScheme colorScheme,
+    double avatarSize,
+    double devicePixelRatio,
+  ) {
     final Widget fallback = ColoredBox(
       color: colorScheme.surfaceContainerHighest,
       child: Icon(Icons.person_rounded, color: colorScheme.onSurfaceVariant),
@@ -72,10 +77,14 @@ class UserAvatar extends StatelessWidget {
       return fallback;
     }
 
+    final int decodeExtent = (avatarSize * devicePixelRatio).round();
+
     return Image.network(
       avatarUrl,
       width: avatarSize,
       height: avatarSize,
+      cacheWidth: decodeExtent,
+      cacheHeight: decodeExtent,
       fit: BoxFit.cover,
       errorBuilder:
           (BuildContext context, Object error, StackTrace? stackTrace) {

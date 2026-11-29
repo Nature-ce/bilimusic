@@ -46,9 +46,13 @@ class _CommentPictureGalleryState extends State<CommentPictureGallery> {
 
       _preloadedUrls.add(imageUrl);
       precacheImage(
-        CachedNetworkImageProvider(
-          imageUrl,
-          cacheManager: CacheUtil.imageCacheManager,
+        ResizeImage.resizeIfNeeded(
+          360,
+          360,
+          CachedNetworkImageProvider(
+            imageUrl,
+            cacheManager: CacheUtil.imageCacheManager,
+          ),
         ),
         context,
       );

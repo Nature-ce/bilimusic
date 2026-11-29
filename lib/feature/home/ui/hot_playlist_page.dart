@@ -239,116 +239,162 @@ class _HotPlaylistPageState extends ConsumerState<HotPlaylistPage> {
         onRefresh: () => ref
             .read(hotPlaylistDetailControllerProvider(playlist).notifier)
             .refresh(),
-        child: ListView(
+        child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-          children: <Widget>[
-            CollectionDetailHeader(
-              coverUrl: playlist.coverUrl,
-              chipLabel: '${playlist.platform.label} · 歌单',
-              title: title,
-              meta: meta.isEmpty ? null : meta.join(' · '),
-              subMeta: playlist.creator.isNotEmpty
-                  ? 'by ${playlist.creator}'
-                  : null,
-            ),
-            if (playlist.description.isNotEmpty) ...<Widget>[
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                playlist.description,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.meta(
-                  theme,
-                  fontSize: 12,
-                ).copyWith(color: colorScheme.onSurfaceVariant, height: 1.4),
+          slivers: <Widget>[
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              sliver: SliverToBoxAdapter(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    CollectionDetailHeader(
+                      coverUrl: playlist.coverUrl,
+                      chipLabel: '${playlist.platform.label} · 歌单',
+                      title: title,
+                      meta: meta.isEmpty ? null : meta.join(' · '),
+                      subMeta: playlist.creator.isNotEmpty
+                          ? 'by ${playlist.creator}'
+                          : null,
+                    ),
+                    if (playlist.description.isNotEmpty) ...<Widget>[
+                      const SizedBox(height: AppSpacing.sm),
+                      Text(
+                        playlist.description,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.meta(theme, fontSize: 12).copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: AppSpacing.lg),
+                    CollectionActionRow(
+                      playAllKey: const Key('hotPlaylistPlayAll'),
+                      canPlayAll: canPlayAll,
+                      onPlayAll: () => _playAll(state.tracks),
+                      favoriteKey: const Key('hotPlaylistFavorite'),
+                      isFavorite: isFavorite,
+                      onToggleFavorite: () => ref
+                          .read(favoriteHotPlaylistsProvider.notifier)
+                          .toggle(playlist),
+                      downloadKey: const Key('hotPlaylistDownload'),
+                      onDownload: () => _downloadAll(state.tracks),
+                      downloadBusy: _isDownloadingAll,
+                      downloadResolved: _downloadResolved,
+                      downloadTotal: _downloadTotal,
+                      busy: _isPlayingAll,
+                      playAllLabel: '播放全部',
+                    ),
+                    const SizedBox(height: AppSpacing.xl),
+                    Row(
+                      children: <Widget>[
+                        Text(
+                          '歌曲',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const Spacer(),
+                        if (state.tracks.isNotEmpty)
+                          Text(
+                            '共 ${state.tracks.length} 首',
+                            style: AppTextStyles.meta(theme, fontSize: 11.5)
+                                .copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                  ],
+                ),
               ),
-            ],
-            const SizedBox(height: AppSpacing.lg),
-            CollectionActionRow(
-              playAllKey: const Key('hotPlaylistPlayAll'),
-              canPlayAll: canPlayAll,
-              onPlayAll: () => _playAll(state.tracks),
-              favoriteKey: const Key('hotPlaylistFavorite'),
-              isFavorite: isFavorite,
-              onToggleFavorite: () => ref
-                  .read(favoriteHotPlaylistsProvider.notifier)
-                  .toggle(playlist),
-              downloadKey: const Key('hotPlaylistDownload'),
-              onDownload: () => _downloadAll(state.tracks),
-              downloadBusy: _isDownloadingAll,
-              downloadResolved: _downloadResolved,
-              downloadTotal: _downloadTotal,
-              busy: _isPlayingAll,
-              playAllLabel: '播放全部',
             ),
-            const SizedBox(height: AppSpacing.xl),
-            Row(
-              children: <Widget>[
-                Text(
-                  '歌曲',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
+            if (state.isLoading)
+              const SliverPadding(
+                padding: EdgeInsets.symmetric(horizontal: 16),
+                sliver: SliverToBoxAdapter(child: _HotPlaylistTracksLoading()),
+              )
+            else if (state.hasError)
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                sliver: SliverToBoxAdapter(
+                  child: StatusView(
+                    icon: Icons.cloud_off_rounded,
+                    iconColor: colorScheme.error,
+                    title: '歌单加载失败',
+                    description: state.errorMessage,
+                    onRetry: () => ref
+                        .read(
+                          hotPlaylistDetailControllerProvider(
+                            playlist,
+                          ).notifier,
+                        )
+                        .refresh(),
                   ),
                 ),
-                const Spacer(),
-                if (state.tracks.isNotEmpty)
-                  Text(
-                    '共 ${state.tracks.length} 首',
-                    style: AppTextStyles.meta(theme, fontSize: 11.5).copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            if (state.isLoading)
-              const _HotPlaylistTracksLoading()
-            else if (state.hasError)
-              StatusView(
-                icon: Icons.cloud_off_rounded,
-                iconColor: colorScheme.error,
-                title: '歌单加载失败',
-                description: state.errorMessage,
-                onRetry: () => ref
-                    .read(
-                      hotPlaylistDetailControllerProvider(playlist).notifier,
-                    )
-                    .refresh(),
               )
             else if (state.isEmpty)
-              StatusView(
-                icon: Icons.queue_music_rounded,
-                title: '暂无曲目',
-                description: '这个歌单暂时没有可播放的歌曲',
-                onRetry: () => ref
-                    .read(
-                      hotPlaylistDetailControllerProvider(playlist).notifier,
-                    )
-                    .refresh(),
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                sliver: SliverToBoxAdapter(
+                  child: StatusView(
+                    icon: Icons.queue_music_rounded,
+                    title: '暂无曲目',
+                    description: '这个歌单暂时没有可播放的歌曲',
+                    onRetry: () => ref
+                        .read(
+                          hotPlaylistDetailControllerProvider(
+                            playlist,
+                          ).notifier,
+                        )
+                        .refresh(),
+                  ),
+                ),
               )
             else ...<Widget>[
-              for (final HotPlaylistTrack track in state.tracks)
-                TrackRowTile(
-                  rank: track.rank,
-                  title: track.title,
-                  artist: track.artist,
-                  coverUrl: track.coverUrl,
-                  durationText: track.durationText,
-                  isResolving: _resolvingTrackKey == track.key,
-                  onTap: () => _playTrack(track),
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                sliver: SliverList.builder(
+                  itemCount: state.tracks.length,
+                  itemBuilder: (BuildContext context, int index) {
+                    final HotPlaylistTrack track = state.tracks[index];
+                    return TrackRowTile(
+                      rank: track.rank,
+                      title: track.title,
+                      artist: track.artist,
+                      coverUrl: track.coverUrl,
+                      durationText: track.durationText,
+                      isResolving: _resolvingTrackKey == track.key,
+                      onTap: () => _playTrack(track),
+                    );
+                  },
                 ),
-              _HotPlaylistFooter(
-                state: state,
-                onRetry: () => ref
-                    .read(
-                      hotPlaylistDetailControllerProvider(playlist).notifier,
-                    )
-                    .retryLoadRemaining(),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                sliver: SliverToBoxAdapter(
+                  child: _HotPlaylistFooter(
+                    state: state,
+                    onRetry: () => ref
+                        .read(
+                          hotPlaylistDetailControllerProvider(
+                            playlist,
+                          ).notifier,
+                        )
+                        .retryLoadRemaining(),
+                  ),
+                ),
               ),
             ],
-            const BottomPageSpacer(),
+            const SliverPadding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+              sliver: SliverToBoxAdapter(child: BottomPageSpacer()),
+            ),
           ],
         ),
       ),
