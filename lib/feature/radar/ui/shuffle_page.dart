@@ -1,9 +1,12 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:bilimusic/common/components/desktop/desktop_page_header.dart';
+import 'package:bilimusic/common/util/platform_util.dart';
 import 'package:bilimusic/core/theme/app_design.dart';
 import 'package:bilimusic/feature/home/domain/hot_playlist_track.dart';
 import 'package:bilimusic/feature/home/logic/music_chart_resolver.dart';
+import 'package:bilimusic/feature/home/ui/components/track_row_tile.dart';
 import 'package:bilimusic/feature/player/domain/playable_item.dart';
 import 'package:bilimusic/feature/player/domain/player_state.dart';
 import 'package:bilimusic/feature/player/domain/queue_source.dart';
@@ -477,6 +480,17 @@ class _ShufflePageState extends ConsumerState<ShufflePage> {
       );
     }
 
+    if (PlatformUtil.isDesktop) {
+      return _DesktopShuffleBody(
+        player: player,
+        onRefresh: () => unawaited(_ensureShuffleQueue(force: true)),
+        onOpenPlayer: () => context.push('/player', extra: player.currentItem),
+        onPlayIndex: (int index) => unawaited(
+          ref.read(playerControllerProvider.notifier).skipToQueueIndex(index),
+        ),
+      );
+    }
+
     return PlayerPage(
       embedded: true,
       onExit: _exitToHome,
@@ -567,6 +581,80 @@ class _ShuffleStatus extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _DesktopShuffleBody extends StatelessWidget {
+  const _DesktopShuffleBody({
+    required this.player,
+    required this.onRefresh,
+    required this.onOpenPlayer,
+    required this.onPlayIndex,
+  });
+
+  final PlayerState player;
+  final VoidCallback onRefresh;
+  final VoidCallback onOpenPlayer;
+  final ValueChanged<int> onPlayIndex;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    final List<PlayableItem> queue = player.queue;
+    final int currentIndex = player.currentQueueIndex ?? -1;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        DesktopPageHeader(
+          title: '刷歌',
+          subtitle: '共 ${queue.length} 首 · 从网易云 / QQ音乐 / 酷狗的热门歌单里随机发现',
+          actions: <Widget>[
+            DesktopHeaderAction(
+              label: '重新取样',
+              icon: Icons.refresh_rounded,
+              onPressed: onRefresh,
+            ),
+            DesktopHeaderAction(
+              label: '打开播放器',
+              icon: Icons.open_in_new_rounded,
+              onPressed: onOpenPlayer,
+            ),
+          ],
+        ),
+        Expanded(
+          child: ListView.builder(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.xl,
+              0,
+              AppSpacing.xl,
+              AppSpacing.xl,
+            ),
+            itemCount: queue.length,
+            itemBuilder: (BuildContext context, int index) {
+              final PlayableItem item = queue[index];
+              final bool isCurrent = index == currentIndex;
+              return DecoratedBox(
+                decoration: isCurrent
+                    ? BoxDecoration(
+                        color: colorScheme.primary.withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                      )
+                    : const BoxDecoration(),
+                child: TrackRowTile(
+                  rank: index + 1,
+                  title: item.title,
+                  artist: item.author,
+                  coverUrl: item.coverUrl,
+                  durationText: item.durationText ?? '',
+                  onTap: () => onPlayIndex(index),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }

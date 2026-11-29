@@ -154,7 +154,9 @@ class _DesktopProfileSidebarState extends ConsumerState<DesktopProfileSidebar> {
                   children: <Widget>[
                     _SidebarRow(
                       leading: _sidebarIcon(
-                        Icons.home_outlined,
+                        widget.currentLocation == '/home'
+                            ? Icons.home_rounded
+                            : Icons.home_outlined,
                         widget.currentLocation == '/home',
                         colorScheme,
                       ),
@@ -165,7 +167,9 @@ class _DesktopProfileSidebarState extends ConsumerState<DesktopProfileSidebar> {
                     ),
                     _SidebarRow(
                       leading: _sidebarIcon(
-                        Icons.shuffle_rounded,
+                        widget.currentLocation == '/radar'
+                            ? Icons.radar_rounded
+                            : Icons.radar_outlined,
                         widget.currentLocation == '/radar',
                         colorScheme,
                       ),
@@ -173,17 +177,6 @@ class _DesktopProfileSidebarState extends ConsumerState<DesktopProfileSidebar> {
                       tooltip: '刷歌',
                       isSelected: widget.currentLocation == '/radar',
                       onTap: () => context.go('/radar'),
-                    ),
-                    _SidebarRow(
-                      leading: _sidebarIcon(
-                        Icons.search_rounded,
-                        widget.currentLocation == '/search',
-                        colorScheme,
-                      ),
-                      title: '搜索',
-                      tooltip: '搜索',
-                      isSelected: widget.currentLocation == '/search',
-                      onTap: () => context.go('/search'),
                     ),
                   ],
                 ),

@@ -134,149 +134,152 @@ class _DesktopPlayerPageState extends ConsumerState<DesktopPlayerPage> {
       desktopLyricsControllerProvider,
     );
 
-    return Scaffold(
-      backgroundColor: colorScheme.surface,
-      body: SafeArea(
-        child: Stack(
-          children: <Widget>[
-            Positioned.fill(
-              child: PlayerDynamicBackdrop(
-                baseColor: coverColor,
-                variant: PlayerBackdropVariant.desktop,
-              ),
-            ),
-            Positioned(
-              bottom: 80,
-              right: 20,
-              child: _DesktopLyricToolRail(
-                onSearch: item == null
-                    ? null
-                    : () {
-                        ref
-                            .read(playerSubtitleControllerProvider.notifier)
-                            .useMeting();
-                        showManualLyricSearchSheet(
-                          context: context,
-                          initialKeyword: resolveLyricSearchKeyword(
-                            metadataState: metadataState,
-                            item: item,
-                          ),
-                        );
-                      },
-                onOffset: item == null
-                    ? null
-                    : () => showLyricOffsetSheet(context),
-                onAppearance: () =>
-                    showPlayerLyricSettings(context, activeColor: coverColor),
-                toggleTranslation: canToggleTranslation
-                    ? () async {
-                        try {
-                          await ref
-                              .read(playerLyricSettingsLogicProvider.notifier)
-                              .setShowTranslation(!showTranslation);
-                        } on Object {
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('译文设置保存失败，请重试')),
-                            );
-                          }
-                        }
-                      }
-                    : null,
-                showTranslation: showTranslation,
-                onSubtitles: canSelectSubtitles
-                    ? () => showPlayerSubtitleSheet(context)
-                    : null,
-                usesSubtitles: usesSubtitles,
-              ),
-            ),
-            Column(
-              children: <Widget>[
-                _DesktopPlayerTopBar(
-                  onBack: () => Navigator.of(context).maybePop(),
+    return Theme(
+      data: _desktopPlayerTheme(context),
+      child: Scaffold(
+        backgroundColor: colorScheme.surface,
+        body: SafeArea(
+          child: Stack(
+            children: <Widget>[
+              Positioned.fill(
+                child: PlayerDynamicBackdrop(
+                  baseColor: coverColor,
+                  variant: PlayerBackdropVariant.desktop,
                 ),
-                Expanded(
-                  child: _DesktopPlayerHeroSection(
-                    state: state,
-                    item: item,
-                    display: display,
-                    onSeek: controller.seek,
-                    activeColor: coverColor,
-                    showTranslation: showTranslation && !usesSubtitles,
-                    onToggleSource: () {
-                      ref
-                          .read(playerDisplaySourceLogicProvider.notifier)
-                          .toggle();
-                    },
-                  ),
-                ),
-                _DesktopPlayerControlDeck(
-                  state: state,
-                  item: item,
-                  isFavorite: isFavorite,
-                  onFavoriteToggle: item == null
-                      ? null
-                      : () => _toggleFavorite(item),
-                  onOpenComments: item == null || item.aid <= 0
-                      ? null
-                      : () => _openComments(item),
-                  onOpenCollectionSheet: item == null
-                      ? null
-                      : () => showPlayerCollectionSheet(
-                          context: context,
-                          item: item,
-                        ),
-                  onPartTap:
-                      item == null ||
-                          (state.availableParts.length < 2 &&
-                              state.chapters.length < 2)
+              ),
+              Positioned(
+                bottom: 80,
+                right: 20,
+                child: _DesktopLyricToolRail(
+                  onSearch: item == null
                       ? null
                       : () {
-                          if (state.availableParts.length > 1) {
-                            showDesktopPlayerPartSelectorPanel(
-                              context: context,
-                              parts: state.availableParts,
-                              currentItem: item,
-                              state: state,
-                              controller: controller,
-                            );
-                            return;
-                          }
-                          showDesktopPlayerChapterSelectorPanel(
+                          ref
+                              .read(playerSubtitleControllerProvider.notifier)
+                              .useMeting();
+                          showManualLyricSearchSheet(
                             context: context,
-                            chapters: state.chapters,
-                            position: state.position,
-                            isPlaying: state.isPlaying,
-                            onSeek: controller.seek,
+                            initialKeyword: resolveLyricSearchKeyword(
+                              metadataState: metadataState,
+                              item: item,
+                            ),
                           );
                         },
-                  onOpenQueue: () => showDesktopPlayerQueuePanel(
-                    context: context,
-                    state: state,
-                  ),
-                  onSelectQuality: controller.switchCurrentAudioQuality,
-                  onSelectQueueMode: controller.setQueueMode,
-                  onPrevious: controller.skipToPrevious,
-                  onTogglePlayback: controller.togglePlayback,
-                  onNext: controller.skipToNext,
-                  onVolumeChanged: controller.setVolume,
-                  onToggleMute: controller.toggleMute,
-                  isDesktopLyricsEnabled: isDesktopLyricsEnabled,
-                  onDesktopLyricsToggle: () => ref
-                      .read(desktopLyricsControllerProvider.notifier)
-                      .toggle(),
-                  onSeek: (double value) {
-                    final Duration total = _resolveTotalDuration(state);
-                    controller.seekFromProgressBar(
-                      Duration(
-                        milliseconds: (total.inMilliseconds * value).round(),
-                      ),
-                    );
-                  },
+                  onOffset: item == null
+                      ? null
+                      : () => showLyricOffsetSheet(context),
+                  onAppearance: () =>
+                      showPlayerLyricSettings(context, activeColor: coverColor),
+                  toggleTranslation: canToggleTranslation
+                      ? () async {
+                          try {
+                            await ref
+                                .read(playerLyricSettingsLogicProvider.notifier)
+                                .setShowTranslation(!showTranslation);
+                          } on Object {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('译文设置保存失败，请重试')),
+                              );
+                            }
+                          }
+                        }
+                      : null,
+                  showTranslation: showTranslation,
+                  onSubtitles: canSelectSubtitles
+                      ? () => showPlayerSubtitleSheet(context)
+                      : null,
+                  usesSubtitles: usesSubtitles,
                 ),
-              ],
-            ),
-          ],
+              ),
+              Column(
+                children: <Widget>[
+                  _DesktopPlayerTopBar(
+                    onBack: () => Navigator.of(context).maybePop(),
+                  ),
+                  Expanded(
+                    child: _DesktopPlayerHeroSection(
+                      state: state,
+                      item: item,
+                      display: display,
+                      onSeek: controller.seek,
+                      activeColor: coverColor,
+                      showTranslation: showTranslation && !usesSubtitles,
+                      onToggleSource: () {
+                        ref
+                            .read(playerDisplaySourceLogicProvider.notifier)
+                            .toggle();
+                      },
+                    ),
+                  ),
+                  _DesktopPlayerControlDeck(
+                    state: state,
+                    item: item,
+                    isFavorite: isFavorite,
+                    onFavoriteToggle: item == null
+                        ? null
+                        : () => _toggleFavorite(item),
+                    onOpenComments: item == null || item.aid <= 0
+                        ? null
+                        : () => _openComments(item),
+                    onOpenCollectionSheet: item == null
+                        ? null
+                        : () => showPlayerCollectionSheet(
+                            context: context,
+                            item: item,
+                          ),
+                    onPartTap:
+                        item == null ||
+                            (state.availableParts.length < 2 &&
+                                state.chapters.length < 2)
+                        ? null
+                        : () {
+                            if (state.availableParts.length > 1) {
+                              showDesktopPlayerPartSelectorPanel(
+                                context: context,
+                                parts: state.availableParts,
+                                currentItem: item,
+                                state: state,
+                                controller: controller,
+                              );
+                              return;
+                            }
+                            showDesktopPlayerChapterSelectorPanel(
+                              context: context,
+                              chapters: state.chapters,
+                              position: state.position,
+                              isPlaying: state.isPlaying,
+                              onSeek: controller.seek,
+                            );
+                          },
+                    onOpenQueue: () => showDesktopPlayerQueuePanel(
+                      context: context,
+                      state: state,
+                    ),
+                    onSelectQuality: controller.switchCurrentAudioQuality,
+                    onSelectQueueMode: controller.setQueueMode,
+                    onPrevious: controller.skipToPrevious,
+                    onTogglePlayback: controller.togglePlayback,
+                    onNext: controller.skipToNext,
+                    onVolumeChanged: controller.setVolume,
+                    onToggleMute: controller.toggleMute,
+                    isDesktopLyricsEnabled: isDesktopLyricsEnabled,
+                    onDesktopLyricsToggle: () => ref
+                        .read(desktopLyricsControllerProvider.notifier)
+                        .toggle(),
+                    onSeek: (double value) {
+                      final Duration total = _resolveTotalDuration(state);
+                      controller.seekFromProgressBar(
+                        Duration(
+                          milliseconds: (total.inMilliseconds * value).round(),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -917,4 +920,23 @@ class _DesktopPlayerControlDeck extends StatelessWidget {
 
 Duration _resolveTotalDuration(PlayerState state) {
   return state.duration ?? state.audioStream?.duration ?? Duration.zero;
+}
+
+const Color _desktopPlayerBackground = Color(0xFF15100E);
+
+ThemeData _desktopPlayerTheme(BuildContext context) {
+  final ThemeData theme = Theme.of(context);
+  if (theme.brightness == Brightness.dark) {
+    return theme;
+  }
+  final ColorScheme scheme = theme.colorScheme;
+  return theme.copyWith(
+    brightness: Brightness.dark,
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: scheme.primary,
+      brightness: Brightness.dark,
+    ),
+    scaffoldBackgroundColor: _desktopPlayerBackground,
+    canvasColor: _desktopPlayerBackground,
+  );
 }
