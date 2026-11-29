@@ -10,7 +10,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'music_chart_controller.g.dart';
 
-@riverpod
+@Riverpod(keepAlive: true)
 MusicChartRepository musicChartRepository(Ref ref) {
   return MusicChartRepository();
 }

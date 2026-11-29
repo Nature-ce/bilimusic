@@ -3,7 +3,7 @@ import 'package:bilimusic/common/components/status_view.dart';
 import 'package:bilimusic/common/components/cached_image.dart';
 import 'package:bilimusic/common/components/page_app_bar.dart';
 import 'package:bilimusic/common/util/player_util.dart';
-import 'package:bilimusic/feature/favorites/logic/favorites_controller.dart';
+import 'package:bilimusic/feature/favorites/logic/favorites_index.dart';
 import 'package:bilimusic/feature/player/domain/playable_item.dart';
 import 'package:bilimusic/feature/up/domain/collection_detail_state.dart';
 import 'package:bilimusic/feature/up/domain/up_collection.dart';
@@ -30,7 +30,7 @@ class CollectionDetailPage extends ConsumerWidget {
     final AsyncValue<CollectionDetailState> state = ref.watch(
       collectionDetailControllerProvider(mid, seasonId),
     );
-    final favoritesState = ref.watch(favoritesControllerProvider);
+    final FavoritesIndex favoritesIndex = ref.watch(favoritesIndexProvider);
     final Set<int> favoritedSeasonIds = ref
         .watch(favoritedSeasonControllerProvider)
         .map((season) => season.seasonId)
@@ -116,7 +116,7 @@ class CollectionDetailPage extends ConsumerWidget {
                   ownerMid: data.collection?.mid ?? mid,
                   ownerName: _resolveOwnerName(),
                 );
-                final bool isFavorite = favoritesState.isLikedVideoPage(
+                final bool isFavorite = favoritesIndex.isLikedVideoPage(
                   aid: item.aid,
                   bvid: item.bvid,
                   page: 1,

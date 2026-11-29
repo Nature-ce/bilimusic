@@ -1,5 +1,6 @@
 import 'package:bilimusic/core/theme/app_design.dart';
 import 'package:bilimusic/feature/favorites/logic/favorites_controller.dart';
+import 'package:bilimusic/feature/favorites/logic/favorites_index.dart';
 import 'package:bilimusic/feature/home/logic/home_back_to_top.dart';
 import 'package:bilimusic/feature/home/ui/components/home_back_to_top_button.dart';
 import 'package:bilimusic/feature/player/domain/playable_item.dart';
@@ -93,9 +94,12 @@ class _MobileShellScaffoldState extends ConsumerState<MobileShellScaffold> {
         playerState.hasItem &&
         !isPlayerPageVisible;
     final PlayableItem? currentItem = playerState.currentItem;
-    final bool isFavorite = currentItem == null
-        ? false
-        : ref.watch(favoritesControllerProvider).isLiked(currentItem);
+    final bool isFavorite = ref.watch(
+      favoritesIndexProvider.select(
+        (FavoritesIndex index) =>
+            currentItem != null && index.isLiked(currentItem),
+      ),
+    );
 
     return GlassPage(
       child: Scaffold(

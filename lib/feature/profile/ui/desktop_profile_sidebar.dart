@@ -15,6 +15,7 @@ import 'package:bilimusic/feature/favorites/domain/favorite_collection.dart';
 import 'package:bilimusic/feature/favorites/domain/favorite_entry.dart';
 import 'package:bilimusic/feature/favorites/domain/favorites_state.dart';
 import 'package:bilimusic/feature/favorites/logic/favorites_controller.dart';
+import 'package:bilimusic/feature/favorites/logic/favorites_index.dart';
 import 'package:bilimusic/feature/setting/logic/appearance_setting_logic.dart';
 import 'package:bilimusic/feature/profile/ui/components/remote_collection_import_dialog.dart';
 import 'package:bilimusic/feature/recent/logic/recent_playback_controller.dart';
@@ -61,7 +62,8 @@ class _DesktopProfileSidebarState extends ConsumerState<DesktopProfileSidebar> {
     final FavoritesState favoritesState = ref.watch(
       favoritesControllerProvider,
     );
-    final int likedCount = favoritesState.itemCountForCollection(
+    final FavoritesIndex favoritesIndex = ref.watch(favoritesIndexProvider);
+    final int likedCount = favoritesIndex.itemCountForCollection(
       FavoriteCollection.likedCollectionId,
     );
     final int recentCount = ref.watch(recentPlaybackControllerProvider).length;
@@ -202,7 +204,7 @@ class _DesktopProfileSidebarState extends ConsumerState<DesktopProfileSidebar> {
                     itemBuilder: (BuildContext context, int index) {
                       final FavoriteCollection collection =
                           visibleCollections[index];
-                      final List<FavoriteEntry> items = favoritesState
+                      final List<FavoriteEntry> items = favoritesIndex
                           .itemsForCollection(collection.id);
                       final FavoriteEntry? latestItem = items.isEmpty
                           ? null
@@ -213,7 +215,7 @@ class _DesktopProfileSidebarState extends ConsumerState<DesktopProfileSidebar> {
                           coverUrl: latestItem?.coverUrl,
                         ),
                         title: collection.name,
-                        count: favoritesState.itemCountForCollection(
+                        count: favoritesIndex.itemCountForCollection(
                           collection.id,
                         ),
                         isRemote: collection.isRemote,

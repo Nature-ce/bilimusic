@@ -26,7 +26,7 @@ final class MusicChartRepositoryProvider
         argument: null,
         retry: null,
         name: r'musicChartRepositoryProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -55,7 +55,7 @@ final class MusicChartRepositoryProvider
 }
 
 String _$musicChartRepositoryHash() =>
-    r'1bda9568e33bc036117c8fa1ecf1ef6c24f1d328';
+    r'd2d2ea4add6365f92a01d3d89d33f453dc8c0ec5';
 
 /// 首页排行榜：三个平台各加载自己的默认榜单，供卡片与完整列表共用。
 ///

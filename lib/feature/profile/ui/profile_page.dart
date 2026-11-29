@@ -12,6 +12,7 @@ import 'package:bilimusic/feature/favorites/domain/favorites_state.dart';
 import 'package:bilimusic/feature/favorites/ui/components/collection_action_menu.dart';
 import 'package:bilimusic/feature/favorites/ui/components/collection_name_dialog.dart';
 import 'package:bilimusic/feature/favorites/logic/favorites_controller.dart';
+import 'package:bilimusic/feature/favorites/logic/favorites_index.dart';
 import 'package:bilimusic/feature/home/domain/hot_playlist.dart';
 import 'package:bilimusic/feature/home/logic/favorite_hot_playlist_controller.dart';
 import 'package:bilimusic/feature/profile/ui/components/playlist_wall.dart';
@@ -60,7 +61,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     final FavoritesState favoritesState = ref.watch(
       favoritesControllerProvider,
     );
-    final int likedCount = favoritesState.itemCountForCollection(
+    final FavoritesIndex favoritesIndex = ref.watch(favoritesIndexProvider);
+    final int likedCount = favoritesIndex.itemCountForCollection(
       FavoriteCollection.likedCollectionId,
     );
     final int recentCount = ref.watch(recentPlaybackControllerProvider).length;
@@ -130,10 +132,10 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                       padding: const EdgeInsets.only(right: playlistWallGap),
                       child: PlaylistWallCard(
                         title: collection.name,
-                        trackCount: favoritesState.itemCountForCollection(
+                        trackCount: favoritesIndex.itemCountForCollection(
                           collection.id,
                         ),
-                        coverUrl: favoritesState
+                        coverUrl: favoritesIndex
                             .itemsForCollection(collection.id)
                             .firstOrNull
                             ?.coverUrl,

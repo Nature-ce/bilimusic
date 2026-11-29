@@ -105,7 +105,7 @@ final class RadarPlayHistoryControllerProvider
 }
 
 String _$radarPlayHistoryControllerHash() =>
-    r'c6b53180fe7f169245a1d3c377b9d23eea4df357';
+    r'c71d6b82a31f768673ae0c056d83c8db85fb3bd1';
 
 /// 记录「你听了什么、听了多久」，供私人雷达算口味。
 ///

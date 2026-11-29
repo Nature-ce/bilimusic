@@ -3,6 +3,7 @@ import 'package:bilimusic/common/components/video_card.dart';
 import 'package:bilimusic/common/util/display_text.dart';
 import 'package:bilimusic/common/util/toast_util.dart';
 import 'package:bilimusic/feature/favorites/logic/favorites_controller.dart';
+import 'package:bilimusic/feature/favorites/logic/favorites_index.dart';
 import 'package:bilimusic/feature/player/data/bili_player_repository.dart';
 import 'package:bilimusic/feature/player/domain/playable_item.dart';
 import 'package:bilimusic/feature/search/domain/search_result_item.dart';
@@ -107,7 +108,7 @@ class SearchVideoResults extends StatelessWidget {
 
     return Consumer(
       builder: (BuildContext context, WidgetRef ref, Widget? child) {
-        final favoritesState = ref.watch(favoritesControllerProvider);
+        final FavoritesIndex favoritesIndex = ref.watch(favoritesIndexProvider);
         final bool hasUserResults = userResults.isNotEmpty;
         final int userSectionCount = hasUserResults ? 1 : 0;
         final int footerIndex = results.length + 1 + userSectionCount;
@@ -140,7 +141,7 @@ class SearchVideoResults extends StatelessWidget {
               final SearchResultItem item =
                   results[index - 1 - userSectionCount];
               final PlayableItem playableItem = item.toPlayableItem();
-              final bool isFavorite = favoritesState.isLikedVideoPage(
+              final bool isFavorite = favoritesIndex.isLikedVideoPage(
                 aid: item.aid,
                 bvid: item.bvid,
                 page: 1,

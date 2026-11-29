@@ -9,6 +9,7 @@ import 'package:bilimusic/common/util/platform_util.dart';
 import 'package:bilimusic/core/theme/theme_colors.dart';
 import 'package:bilimusic/feature/comment/domain/comment_target.dart';
 import 'package:bilimusic/feature/favorites/logic/favorites_controller.dart';
+import 'package:bilimusic/feature/favorites/logic/favorites_index.dart';
 import 'package:bilimusic/feature/player/domain/audio_stream_info.dart';
 import 'package:bilimusic/feature/player/domain/playable_item.dart';
 import 'package:bilimusic/feature/player/domain/player_display_info.dart';
@@ -45,9 +46,11 @@ class DesktopPlayerBar extends ConsumerWidget {
       playerControllerProvider.notifier,
     );
     final PlayableItem? item = state.currentItem;
-    final bool isFavorite = item != null
-        ? ref.watch(favoritesControllerProvider).isLiked(item)
-        : false;
+    final bool isFavorite = ref.watch(
+      favoritesIndexProvider.select(
+        (FavoritesIndex index) => item != null && index.isLiked(item),
+      ),
+    );
     final Duration total =
         state.duration ?? state.audioStream?.duration ?? Duration.zero;
     final double progress = total.inMilliseconds <= 0

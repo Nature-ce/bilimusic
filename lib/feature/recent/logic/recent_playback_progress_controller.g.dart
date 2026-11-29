@@ -45,7 +45,7 @@ final class RecentPlaybackProgressControllerProvider
 }
 
 String _$recentPlaybackProgressControllerHash() =>
-    r'caae38b4f11d5bc27d29bece862fbe3d06f7b53c';
+    r'f71069d06f1f3e38236cfed07fe42a42b882c1a5';
 
 abstract class _$RecentPlaybackProgressController
     extends $Notifier<Map<String, int>> {

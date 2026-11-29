@@ -3,6 +3,7 @@ import 'package:bilimusic/common/util/toast_util.dart';
 import 'package:bilimusic/feature/comment/domain/comment_target.dart';
 import 'package:bilimusic/feature/comment/ui/comment_page.dart';
 import 'package:bilimusic/feature/favorites/logic/favorites_controller.dart';
+import 'package:bilimusic/feature/favorites/logic/favorites_index.dart';
 import 'package:bilimusic/feature/player/domain/playable_item.dart';
 import 'package:bilimusic/feature/player/domain/player_state.dart';
 import 'package:bilimusic/feature/player/domain/playback_chapter.dart';
@@ -109,9 +110,12 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
       playerControllerProvider.select(withoutPlaybackPosition),
     );
     final PlayerDisplayInfo display = ref.watch(playerDisplayProvider);
-    final favoritesState = ref.watch(favoritesControllerProvider);
     final PlayableItem? item = state.currentItem ?? widget.initialItem;
-    final bool isFavorite = item != null ? favoritesState.isLiked(item) : false;
+    final bool isFavorite = ref.watch(
+      favoritesIndexProvider.select(
+        (FavoritesIndex index) => item != null && index.isLiked(item),
+      ),
+    );
     final Color? coverColor = ref.watch(playerCoverColorControllerProvider);
 
     if (MediaQuery.orientationOf(context) == Orientation.landscape) {

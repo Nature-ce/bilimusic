@@ -6,6 +6,7 @@ import 'package:bilimusic/common/components/status_view.dart';
 import 'package:bilimusic/feature/favorites/domain/favorite_collection.dart';
 import 'package:bilimusic/feature/favorites/domain/favorites_state.dart';
 import 'package:bilimusic/feature/favorites/logic/favorites_controller.dart';
+import 'package:bilimusic/feature/favorites/logic/favorites_index.dart';
 import 'package:bilimusic/feature/player/domain/playable_item.dart';
 import 'package:bilimusic/feature/player/ui/components/player_queue_sheet.dart';
 import 'package:flutter/material.dart';
@@ -119,6 +120,7 @@ class _PlayerCollectionSheetState
     final FavoritesState favoritesState = ref.watch(
       favoritesControllerProvider,
     );
+    final FavoritesIndex favoritesIndex = ref.watch(favoritesIndexProvider);
     final List<FavoriteCollection> collections = _collections(favoritesState);
     final ThemeData theme = Theme.of(context);
 
@@ -163,13 +165,13 @@ class _PlayerCollectionSheetState
                         final int addedItemCount = widget.items
                             .where(
                               (PlayableItem item) =>
-                                  favoritesState.containsItemInCollection(
+                                  favoritesIndex.containsItemInCollection(
                                     collectionId: collection.id,
                                     item: item,
                                   ),
                             )
                             .length;
-                        final int count = favoritesState.itemCountForCollection(
+                        final int count = favoritesIndex.itemCountForCollection(
                           collection.id,
                         );
 
@@ -179,7 +181,7 @@ class _PlayerCollectionSheetState
                           collection: collection,
                           coverUrl: coverUrl.isNotEmpty
                               ? coverUrl
-                              : favoritesState
+                              : favoritesIndex
                                     .itemsForCollection(collection.id)
                                     .map((entry) => entry.coverUrl.trim())
                                     .firstWhere(
@@ -223,10 +225,10 @@ class _PlayerCollectionSheetState
     required BuildContext context,
     required FavoriteCollection collection,
   }) async {
-    final FavoritesState favoritesState = ref.read(favoritesControllerProvider);
+    final FavoritesIndex favoritesIndex = ref.read(favoritesIndexProvider);
     final List<PlayableItem> itemsToAdd = widget.items
         .where(
-          (PlayableItem item) => !favoritesState.containsItemInCollection(
+          (PlayableItem item) => !favoritesIndex.containsItemInCollection(
             collectionId: collection.id,
             item: item,
           ),

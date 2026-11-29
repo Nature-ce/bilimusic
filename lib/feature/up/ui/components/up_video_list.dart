@@ -2,7 +2,7 @@ import 'package:bilimusic/common/components/status_view.dart';
 import 'package:bilimusic/common/components/bottom_page_spacer.dart';
 import 'package:bilimusic/common/components/video_card.dart';
 import 'package:bilimusic/common/util/player_util.dart';
-import 'package:bilimusic/feature/favorites/logic/favorites_controller.dart';
+import 'package:bilimusic/feature/favorites/logic/favorites_index.dart';
 import 'package:bilimusic/feature/player/domain/playable_item.dart';
 import 'package:bilimusic/feature/up/domain/up_video_item.dart';
 import 'package:bilimusic/feature/up/logic/up_page_controller.dart';
@@ -29,7 +29,7 @@ class UpVideoList extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final favoritesState = ref.watch(favoritesControllerProvider);
+    final FavoritesIndex favoritesIndex = ref.watch(favoritesIndexProvider);
 
     if (items.isEmpty && error != null) {
       return StatusView(
@@ -71,7 +71,7 @@ class UpVideoList extends ConsumerWidget {
           final UpVideoItem item = items[index];
           final cardData = item.toVideoCardData();
           final PlayableItem playableItem = item.toPlayableItem();
-          final bool isFavorite = favoritesState.isLikedVideoPage(
+          final bool isFavorite = favoritesIndex.isLikedVideoPage(
             aid: item.aid,
             bvid: item.bvid,
             page: 1,

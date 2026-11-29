@@ -95,7 +95,7 @@ final class SleepTimerControllerProvider
 }
 
 String _$sleepTimerControllerHash() =>
-    r'fe6c6254815406a332d6ad570cec729e9f5c5210';
+    r'eee9f88e051669d99d9e7191019c73da17bbb386';
 
 abstract class _$SleepTimerController extends $Notifier<SleepTimerState> {
   SleepTimerState build();

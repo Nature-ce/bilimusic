@@ -8,9 +8,18 @@ part of 'player_progress_provider.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// 播放进度流：只在「有人在看 + 前台 + 真的在推进」时才按 250ms 打点。
+///
+/// 暂停、切到别的页面、或者退出前台都会停掉定时器，避免在没人需要进度时
+/// 仍然每秒唤醒主线程 4 次。暂停期间拖动进度会把新位置补推一次。
 
 @ProviderFor(playerProgress)
 final playerProgressProvider = PlayerProgressProvider._();
+
+/// 播放进度流：只在「有人在看 + 前台 + 真的在推进」时才按 250ms 打点。
+///
+/// 暂停、切到别的页面、或者退出前台都会停掉定时器，避免在没人需要进度时
+/// 仍然每秒唤醒主线程 4 次。暂停期间拖动进度会把新位置补推一次。
 
 final class PlayerProgressProvider
     extends
@@ -22,6 +31,10 @@ final class PlayerProgressProvider
     with
         $FutureModifier<PlayerProgressSnapshot>,
         $StreamProvider<PlayerProgressSnapshot> {
+  /// 播放进度流：只在「有人在看 + 前台 + 真的在推进」时才按 250ms 打点。
+  ///
+  /// 暂停、切到别的页面、或者退出前台都会停掉定时器，避免在没人需要进度时
+  /// 仍然每秒唤醒主线程 4 次。暂停期间拖动进度会把新位置补推一次。
   PlayerProgressProvider._()
     : super(
         from: null,
@@ -48,4 +61,4 @@ final class PlayerProgressProvider
   }
 }
 
-String _$playerProgressHash() => r'afe4ee0ba7d71d572eb758e038bf3ec74e9d712a';
+String _$playerProgressHash() => r'420022140e0599e0edea782d9c79b84a2e09b148';
