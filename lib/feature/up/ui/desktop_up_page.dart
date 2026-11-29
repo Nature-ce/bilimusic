@@ -4,6 +4,7 @@ import 'package:bilimusic/common/components/status_view.dart';
 import 'package:bilimusic/common/components/video_card.dart';
 import 'package:bilimusic/common/util/player_util.dart';
 import 'package:bilimusic/core/bili/session/bili_session_controller.dart';
+import 'package:bilimusic/core/theme/app_design.dart';
 import 'package:bilimusic/feature/favorites/logic/favorites_controller.dart';
 import 'package:bilimusic/feature/player/domain/playable_item.dart';
 import 'package:bilimusic/feature/up/domain/up_page_state.dart';
@@ -226,7 +227,7 @@ class _DesktopUpVideoSliverList extends ConsumerWidget {
     }
 
     return SliverPadding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.fromLTRB(20, AppSpacing.sm, 20, 0),
       sliver: SliverList.builder(
         itemCount: items.length + 1,
         itemBuilder: (BuildContext context, int index) {
@@ -294,6 +295,7 @@ class _DesktopListFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
     if (isLoadingMore) {
       return const Padding(
         padding: EdgeInsets.all(20),
@@ -310,7 +312,12 @@ class _DesktopListFooter extends StatelessWidget {
     }
     return Padding(
       padding: const EdgeInsets.all(20),
-      child: Center(child: Text(hasMore ? '继续滚动加载' : '没有更多了')),
+      child: Center(
+        child: Text(
+          hasMore ? '继续滚动加载' : '没有更多了',
+          style: AppTextStyles.metaFrom(colorScheme),
+        ),
+      ),
     );
   }
 }

@@ -1,14 +1,14 @@
+import 'package:bilimusic/common/components/desktop/desktop_page_header.dart';
+import 'package:bilimusic/common/components/glass_panel.dart';
 import 'package:bilimusic/common/components/status_view.dart';
 import 'package:bilimusic/common/util/player_util.dart';
-import 'package:bilimusic/core/theme/app_design.dart';
 import 'package:bilimusic/feature/player/domain/playable_item.dart';
 import 'package:bilimusic/feature/recent/domain/recent_playback_entry.dart';
 import 'package:bilimusic/feature/recent/logic/recent_playback_controller.dart';
 import 'package:bilimusic/feature/recent/logic/recent_playback_progress_controller.dart';
 import 'package:bilimusic/feature/recent/ui/components/recent_playback_body.dart';
-import 'package:bilimusic/common/components/glass_panel.dart';
-import 'package:flutter/material.dart';
 import 'package:bilimusic/feature/setting/logic/appearance_setting_logic.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class DesktopRecentPlaybackPage extends ConsumerWidget {
@@ -18,8 +18,7 @@ class DesktopRecentPlaybackPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme colorScheme = theme.colorScheme;
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
     final List<RecentPlaybackEntry> entries = ref.watch(
       recentPlaybackControllerProvider,
     );
@@ -41,31 +40,16 @@ class DesktopRecentPlaybackPage extends ConsumerWidget {
     return Scaffold(
       body: Column(
         children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              AppSpacing.sm,
-              AppSpacing.sm,
-              AppSpacing.xs,
-            ),
-            child: Row(
-              children: <Widget>[
-                Text(
-                  _sourceLabel,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const Spacer(),
-                TextButton(
-                  onPressed: () => _clearAll(context, ref),
-                  style: TextButton.styleFrom(
-                    foregroundColor: colorScheme.primary,
-                  ),
-                  child: const Text('清空'),
-                ),
-              ],
-            ),
+          DesktopPageHeader(
+            title: _sourceLabel,
+            subtitle: '共 ${entries.length} 条 · 点击任意一条从上次的位置继续播放',
+            actions: <Widget>[
+              DesktopHeaderAction(
+                label: '清空',
+                icon: Icons.delete_outline_rounded,
+                onPressed: () => _clearAll(context, ref),
+              ),
+            ],
           ),
           Expanded(
             child: RecentPlaybackBody(

@@ -6,7 +6,6 @@ import 'package:bilimusic/core/theme/theme_colors.dart';
 import 'package:bilimusic/feature/search/domain/search_state.dart';
 import 'package:bilimusic/feature/search/logic/search_controller.dart';
 import 'package:bilimusic/feature/search/ui/components/highlight_text.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -285,22 +284,74 @@ class _DesktopSearchField extends StatelessWidget {
 
     return SizedBox(
       height: 38,
-      child: CupertinoSearchTextField(
-        controller: controller,
-        focusNode: focusNode,
-        style: textStyle,
-        onTap: onTap,
-        onChanged: onChanged,
-        onSubmitted: onSubmitted,
-        onSuffixTap: onClear,
-        placeholder: '搜索音乐',
-        placeholderStyle: theme.textTheme.bodyMedium?.copyWith(
-          color: colorScheme.onSurfaceVariant,
-        ),
-        backgroundColor: appSurfaceContainerColor(context, alpha: 0.7),
-        itemColor: colorScheme.onSurface,
-        borderRadius: BorderRadius.circular(12),
-        padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 10, 8),
+      child: ListenableBuilder(
+        listenable: focusNode,
+        builder: (BuildContext context, Widget? child) {
+          return Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: appSurfaceContainerColor(context, alpha: 0.7),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: focusNode.hasFocus
+                    ? colorScheme.primary.withValues(alpha: 0.55)
+                    : colorScheme.outlineVariant,
+              ),
+            ),
+            child: Row(
+              children: <Widget>[
+                Icon(
+                  Icons.search_rounded,
+                  size: 17,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    controller: controller,
+                    focusNode: focusNode,
+                    onTap: onTap,
+                    onChanged: onChanged,
+                    onSubmitted: onSubmitted,
+                    textInputAction: TextInputAction.search,
+                    cursorColor: colorScheme.primary,
+                    magnifierConfiguration:
+                        TextMagnifierConfiguration.disabled,
+                    style: textStyle,
+                    decoration: InputDecoration(
+                      hintText: '搜索音乐',
+                      hintStyle: theme.textTheme.bodyMedium?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w500,
+                      ),
+                      filled: false,
+                      isDense: true,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                  ),
+                ),
+                if (controller.text.isNotEmpty)
+                  InkResponse(
+                    onTap: onClear,
+                    radius: 14,
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: Icon(
+                        Icons.cancel_rounded,
+                        size: 15,
+                        color: colorScheme.onSurfaceVariant.withValues(
+                          alpha: 0.75,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }

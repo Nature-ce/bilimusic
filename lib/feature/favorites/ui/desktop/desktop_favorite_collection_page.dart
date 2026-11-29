@@ -3,12 +3,14 @@ import 'dart:async';
 import 'package:bilimusic/common/components/bottom_page_spacer.dart';
 import 'package:bilimusic/common/components/cached_image.dart';
 import 'package:bilimusic/common/components/glass_panel.dart';
+import 'package:bilimusic/common/components/desktop/desktop_page_header.dart';
 import 'package:bilimusic/common/components/desktop/desktop_tab_switcher.dart';
 import 'package:bilimusic/common/components/page_app_bar.dart';
 import 'package:bilimusic/common/components/status_view.dart';
 import 'package:bilimusic/common/logger.dart';
 import 'package:bilimusic/common/util/player_util.dart';
 import 'package:bilimusic/common/util/toast_util.dart';
+import 'package:bilimusic/core/theme/app_design.dart';
 import 'package:bilimusic/feature/download/logic/download_controller.dart';
 import 'package:bilimusic/feature/setting/logic/appearance_setting_logic.dart';
 import 'package:bilimusic/feature/favorites/domain/favorite_collection.dart';
@@ -323,21 +325,6 @@ class _DesktopFavoriteCollectionPageState
         .toList(growable: false);
     final Widget songsBody = Column(
       children: <Widget>[
-        Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
-          child: Row(
-            children: <Widget>[
-              Flexible(
-                child: Text(
-                  resolvedCollection.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleMedium,
-                ),
-              ),
-            ],
-          ),
-        ),
         RemoteCollectionSyncStatusBar(status: _syncState.status),
         Expanded(
           child: items.isEmpty && _syncState.hasFailed
@@ -364,6 +351,23 @@ class _DesktopFavoriteCollectionPageState
                       resolvedCollection,
                       visibleItems,
                       queueItems,
+                    ),
+                    DesktopSectionHeader(
+                      title: '歌曲',
+                      padding: const EdgeInsets.fromLTRB(
+                        14,
+                        AppSpacing.sm,
+                        14,
+                        AppSpacing.xs,
+                      ),
+                      trailing: visibleItems.isEmpty
+                          ? null
+                          : Text(
+                              '共 ${visibleItems.length} 首',
+                              style: AppTextStyles.meta(
+                                theme,
+                              ).copyWith(fontWeight: FontWeight.w600),
+                            ),
                     ),
                     Expanded(
                       child: visibleItems.isEmpty
@@ -431,14 +435,27 @@ class _DesktopFavoriteCollectionPageState
         ),
       ],
     );
+    final Widget pageHeader = DesktopPageHeader(
+      title: resolvedCollection.name,
+      subtitle: resolvedCollection.isRemote ? 'B站 · 收藏夹' : '本地 · 歌单',
+      padding: const EdgeInsets.fromLTRB(14, AppSpacing.md, 14, AppSpacing.sm),
+    );
     if (!resolvedCollection.isLikedCollection) {
-      return Scaffold(body: songsBody);
+      return Scaffold(
+        body: Column(
+          children: <Widget>[
+            pageHeader,
+            Expanded(child: songsBody),
+          ],
+        ),
+      );
     }
 
     return Scaffold(
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
+          pageHeader,
           DesktopTabSwitcher(
             labels: const <String>['歌曲', 'UP主'],
             selectedIndex: _selectedSection,
@@ -447,6 +464,12 @@ class _DesktopFavoriteCollectionPageState
                 _selectedSection = index;
               });
             },
+            padding: const EdgeInsets.fromLTRB(
+              14,
+              AppSpacing.xs,
+              14,
+              AppSpacing.sm,
+            ),
           ),
           Expanded(
             child: switch (_selectedSection) {
@@ -807,39 +830,77 @@ class _DesktopFavoriteBatchActionBar extends StatelessWidget {
   final VoidCallback onDelete;
   final VoidCallback onExit;
 
+  static const Size _buttonMinSize = Size(0, 36);
+  static const EdgeInsetsGeometry _buttonPadding = EdgeInsets.symmetric(
+    horizontal: AppSpacing.md,
+  );
+  static const TextStyle _buttonTextStyle = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+  );
+  static const RoundedRectangleBorder _buttonShape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.all(Radius.circular(AppRadius.sm)),
+  );
+
   @override
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
     final bool hasSelection = selectedCount > 0;
+    final Color disabledForeground = colorScheme.onSurfaceVariant.withValues(
+      alpha: 0.55,
+    );
 
     return Row(
       children: <Widget>[
         Text(
           '已选 $selectedCount 项',
-          style: Theme.of(
-            context,
-          ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+          style: AppTextStyles.listTitleFrom(colorScheme),
         ),
-        const SizedBox(width: 16),
+        const SizedBox(width: AppSpacing.lg),
         FilledButton.icon(
           onPressed: hasSelection ? onAdd : null,
           icon: const Icon(Icons.playlist_add_rounded, size: 18),
           label: const Text('添加'),
+          style: FilledButton.styleFrom(
+            minimumSize: _buttonMinSize,
+            padding: _buttonPadding,
+            textStyle: _buttonTextStyle,
+            shape: _buttonShape,
+            disabledForegroundColor: disabledForeground,
+            visualDensity: VisualDensity.standard,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpacing.sm),
         OutlinedButton.icon(
           onPressed: hasSelection ? onDownload : null,
           icon: const Icon(Icons.download_outlined, size: 18),
           label: const Text('下载'),
+          style: OutlinedButton.styleFrom(
+            minimumSize: _buttonMinSize,
+            padding: _buttonPadding,
+            textStyle: _buttonTextStyle,
+            shape: _buttonShape,
+            disabledForegroundColor: disabledForeground,
+            visualDensity: VisualDensity.standard,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpacing.sm),
         OutlinedButton.icon(
           onPressed: hasSelection ? onDelete : null,
           icon: const Icon(Icons.delete_outline_rounded, size: 18),
           label: const Text('删除'),
           style: OutlinedButton.styleFrom(
+            minimumSize: _buttonMinSize,
+            padding: _buttonPadding,
+            textStyle: _buttonTextStyle,
+            shape: _buttonShape,
             foregroundColor: colorScheme.error,
+            disabledForegroundColor: disabledForeground,
             side: BorderSide(width: 2, color: colorScheme.error),
+            visualDensity: VisualDensity.standard,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
         ),
         const Spacer(),
@@ -847,6 +908,15 @@ class _DesktopFavoriteBatchActionBar extends StatelessWidget {
           onPressed: onExit,
           icon: const Icon(Icons.close_rounded, size: 18),
           label: const Text('退出批量操作'),
+          style: TextButton.styleFrom(
+            minimumSize: _buttonMinSize,
+            padding: _buttonPadding,
+            textStyle: _buttonTextStyle,
+            shape: _buttonShape,
+            foregroundColor: colorScheme.onSurfaceVariant,
+            visualDensity: VisualDensity.standard,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
         ),
       ],
     );

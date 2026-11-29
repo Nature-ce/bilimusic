@@ -1,29 +1,37 @@
-import 'package:bilimusic/common/components/bar_icon_button.dart';
 import 'package:bilimusic/common/components/cached_avatar.dart';
 import 'package:bilimusic/common/components/cached_image.dart';
 import 'package:bilimusic/common/components/common_attach_menu.dart';
+import 'package:bilimusic/common/components/desktop/desktop_page_header.dart';
 import 'package:bilimusic/common/components/glass_panel.dart';
 import 'package:bilimusic/common/components/login_required.dart';
 import 'package:bilimusic/common/util/toast_util.dart';
 import 'package:bilimusic/core/bili/session/bili_session.dart';
 import 'package:bilimusic/core/bili/session/bili_session_controller.dart';
+import 'package:bilimusic/core/theme/app_design.dart';
+import 'package:bilimusic/core/theme/theme_colors.dart';
 import 'package:bilimusic/feature/auth/data/bili_auth_repository.dart';
 import 'package:bilimusic/feature/auth/logic/bili_auth_controller.dart';
 import 'package:bilimusic/feature/download/logic/download_controller.dart';
-import 'package:bilimusic/feature/favorites/ui/components/collection_name_dialog.dart';
 import 'package:bilimusic/feature/favorites/domain/favorite_collection.dart';
 import 'package:bilimusic/feature/favorites/domain/favorite_entry.dart';
 import 'package:bilimusic/feature/favorites/domain/favorites_state.dart';
 import 'package:bilimusic/feature/favorites/logic/favorites_controller.dart';
 import 'package:bilimusic/feature/favorites/logic/favorites_index.dart';
-import 'package:bilimusic/feature/setting/logic/appearance_setting_logic.dart';
+import 'package:bilimusic/feature/favorites/ui/components/collection_name_dialog.dart';
 import 'package:bilimusic/feature/profile/ui/components/remote_collection_import_dialog.dart';
+import 'package:bilimusic/feature/recent/domain/recent_playback_entry.dart';
 import 'package:bilimusic/feature/recent/logic/recent_playback_controller.dart';
+import 'package:bilimusic/feature/setting/logic/appearance_setting_logic.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:go_router/go_router.dart';
-import 'package:hugeicons/hugeicons.dart';
+
+const double _sidebarWidth = 232;
+const double _sidebarRowHeight = 44;
+const double _sidebarRowGap = 2;
+const double _sidebarRowInset = AppSpacing.sm + 2;
+const double _sidebarLeadingGap = AppSpacing.sm + 2;
 
 class DesktopProfileSidebar extends ConsumerStatefulWidget {
   const DesktopProfileSidebar({super.key, required this.currentLocation});
@@ -57,26 +65,42 @@ class _DesktopProfileSidebarState extends ConsumerState<DesktopProfileSidebar> {
       _didRefreshRemoteCollections = false;
       _refreshRemoteCollectionsOnEnter();
     });
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme colorScheme = theme.colorScheme;
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
     final FavoritesState favoritesState = ref.watch(
       favoritesControllerProvider,
     );
-    final FavoritesIndex favoritesIndex = ref.watch(favoritesIndexProvider);
-    final int likedCount = favoritesIndex.itemCountForCollection(
-      FavoriteCollection.likedCollectionId,
+    final int likedCount = ref.watch(
+      favoritesIndexProvider.select(
+        (FavoritesIndex index) =>
+            index.itemCountForCollection(FavoriteCollection.likedCollectionId),
+      ),
     );
-    final int recentCount = ref.watch(recentPlaybackControllerProvider).length;
-    final int downloadCount = ref
-        .watch(downloadControllerProvider)
-        .tracks
-        .length;
+    final int recentCount = ref.watch(
+      recentPlaybackControllerProvider.select(
+        (List<RecentPlaybackEntry> entries) => entries.length,
+      ),
+    );
+    final int downloadCount = ref.watch(
+      downloadControllerProvider.select(
+        (DownloadState state) => state.tracks.length,
+      ),
+    );
     final bool isLikedSelected =
         widget.currentLocation ==
         '/profile/favorites/${FavoriteCollection.likedCollectionId}';
     final bool isRecentSelected = widget.currentLocation == '/profile/recent';
     final bool isDownloadsSelected =
         widget.currentLocation == '/profile/downloads';
+    final bool isThemeSelected = widget.currentLocation.startsWith(
+      '/settings/theme',
+    );
+    final bool isAboutSelected = widget.currentLocation.startsWith(
+      '/settings/about',
+    );
+    final bool isSettingsSelected =
+        widget.currentLocation.startsWith('/settings') &&
+        !isThemeSelected &&
+        !isAboutSelected;
     final bool isLoggedIn =
         (ref.watch(biliSessionControllerProvider)?.isLoggedIn ?? false);
     final List<FavoriteCollection> visibleCollections =
@@ -95,178 +119,142 @@ class _DesktopProfileSidebarState extends ConsumerState<DesktopProfileSidebar> {
         );
 
     return Container(
-      width: 232,
-      padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),
+      width: _sidebarWidth,
+      padding: const EdgeInsets.fromLTRB(
+        _sidebarRowInset,
+        AppSpacing.md,
+        _sidebarRowInset,
+        _sidebarRowInset,
+      ),
       decoration: BoxDecoration(
         color: colorScheme.surfaceContainer.withValues(alpha: 0.52),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppRadius.xs),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          const _SidebarAccountHeader(),
-          const SizedBox(height: 18),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: _SidebarShortcutButton(
-                  icon: Icons.home_outlined,
-                  isSelected: widget.currentLocation == '/home',
-                  onTap: () => context.go('/home'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _SidebarShortcutButton(
-                  icon: Icons.play_circle_outline,
-                  isSelected: widget.currentLocation == '/radar',
-                  onTap: () => context.go('/radar'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _SidebarShortcutButton(
-                  icon: Icons.explore_outlined,
-                  isSelected: widget.currentLocation == '/search',
-                  onTap: () => context.go('/search'),
-                ),
-              ),
-            ],
-          ),
-          // const SizedBox(height: 10),
-          // _CreateCollectionButton(
-          //   onTap: () => _showCreateCollectionDialog(context, ref),
-          // ),
-          const SizedBox(height: 24),
-          _SidebarListItem(
-            leading: Icon(
-              Icons.favorite_rounded,
-              size: 22,
-              color: isLikedSelected
-                  ? colorScheme.onSurface
-                  : colorScheme.onSurfaceVariant,
-            ),
-            title: '我喜欢',
-            count: likedCount,
-            isSelected: isLikedSelected,
-            onTap: () => context.go(
-              '/profile/favorites/${FavoriteCollection.likedCollectionId}',
-            ),
-            onSecondaryTapDown: (TapDownDetails details) =>
-                _showCollectionContextMenu(
-                  context: context,
-                  ref: ref,
-                  collection: favoritesState.likedCollection,
-                  globalPosition: details.globalPosition,
-                ),
-          ),
-          const SizedBox(height: 8),
-          _SidebarListItem(
-            leading: Icon(
-              Icons.history_rounded,
-              size: 22,
-              color: isRecentSelected
-                  ? colorScheme.onSurface
-                  : colorScheme.onSurfaceVariant,
-            ),
-            title: '历史记录',
-            count: recentCount,
-            isSelected: isRecentSelected,
-            onTap: () => context.go('/profile/recent'),
-          ),
-          const SizedBox(height: 8),
-          _SidebarListItem(
-            leading: Icon(
-              Icons.library_music_rounded,
-              size: 22,
-              color: isDownloadsSelected
-                  ? colorScheme.onSurface
-                  : colorScheme.onSurfaceVariant,
-            ),
-            title: '本地',
-            count: downloadCount,
-            isSelected: isDownloadsSelected,
-            onTap: () => context.go('/profile/downloads'),
-          ),
-          const SizedBox(height: 22),
-          _CollectionHeader(
-            onAddPressed: () => _handleAddPressed(context, ref),
-          ),
-          const SizedBox(height: 10),
           Expanded(
-            child: visibleCollections.isEmpty
-                ? const _EmptyCollectionHint()
-                : ListView.separated(
-                    padding: EdgeInsets.zero,
-                    itemCount: visibleCollections.length,
-                    separatorBuilder: (BuildContext context, int index) =>
-                        const SizedBox(height: 4),
-                    itemBuilder: (BuildContext context, int index) {
-                      final FavoriteCollection collection =
-                          visibleCollections[index];
-                      final List<FavoriteEntry> items = favoritesIndex
-                          .itemsForCollection(collection.id);
-                      final FavoriteEntry? latestItem = items.isEmpty
-                          ? null
-                          : items.first;
-
-                      return _SidebarListItem(
-                        leading: _SidebarPlaylistCover(
-                          coverUrl: latestItem?.coverUrl,
-                        ),
-                        title: collection.name,
-                        count: favoritesIndex.itemCountForCollection(
-                          collection.id,
-                        ),
-                        isRemote: collection.isRemote,
-                        isSelected:
-                            widget.currentLocation ==
-                            '/profile/favorites/${collection.id}',
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 7,
-                        ),
-                        showZeroCount: false,
-                        onTap: () =>
-                            context.go('/profile/favorites/${collection.id}'),
-                        onSecondaryTapDown: (TapDownDetails details) {
-                          _showCollectionContextMenu(
-                            context: context,
-                            ref: ref,
-                            collection: collection,
-                            globalPosition: details.globalPosition,
-                          );
-                        },
-                      );
-                    },
+            child: ListView(
+              padding: EdgeInsets.zero,
+              children: <Widget>[
+                const _SidebarAccountCard(),
+                const SizedBox(height: AppSpacing.md),
+                _SidebarStatsCard(
+                  likedCount: likedCount,
+                  recentCount: recentCount,
+                  downloadCount: downloadCount,
+                  onLikedTap: () => context.go(
+                    '/profile/favorites/${FavoriteCollection.likedCollectionId}',
                   ),
-          ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Row(
-              children: [
-                BarIconButton(
-                  icon: HugeIcon(
-                    icon: HugeIcons.strokeRoundedSettings03,
-                    size: 20,
-                  ),
-                  isActive: widget.currentLocation.startsWith('/settings'),
-                  onPressed: () => context.go('/settings'),
+                  onRecentTap: () => context.go('/profile/recent'),
+                  onDownloadTap: () => context.go('/profile/downloads'),
                 ),
-                const SizedBox(width: 12),
-                // 外观
-                BarIconButton(
-                  icon: HugeIcon(
-                    icon: HugeIcons.strokeRoundedShirt01,
-                    size: 20,
-                  ),
-                  isActive: widget.currentLocation.startsWith(
-                    '/settings/theme',
-                  ),
-                  onPressed: () => context.go('/settings/theme'),
+                const SizedBox(height: AppSpacing.md),
+                _SidebarQuickGroup(
+                  children: <Widget>[
+                    _SidebarRow(
+                      leading: _sidebarIcon(
+                        Icons.home_outlined,
+                        widget.currentLocation == '/home',
+                        colorScheme,
+                      ),
+                      title: '首页',
+                      tooltip: '首页',
+                      isSelected: widget.currentLocation == '/home',
+                      onTap: () => context.go('/home'),
+                    ),
+                    _SidebarRow(
+                      leading: _sidebarIcon(
+                        Icons.shuffle_rounded,
+                        widget.currentLocation == '/radar',
+                        colorScheme,
+                      ),
+                      title: '刷歌',
+                      tooltip: '刷歌',
+                      isSelected: widget.currentLocation == '/radar',
+                      onTap: () => context.go('/radar'),
+                    ),
+                    _SidebarRow(
+                      leading: _sidebarIcon(
+                        Icons.search_rounded,
+                        widget.currentLocation == '/search',
+                        colorScheme,
+                      ),
+                      title: '搜索',
+                      tooltip: '搜索',
+                      isSelected: widget.currentLocation == '/search',
+                      onTap: () => context.go('/search'),
+                    ),
+                  ],
                 ),
+                const SizedBox(height: AppSpacing.lg),
+                _SidebarRow(
+                  leading: _sidebarIcon(
+                    Icons.favorite_rounded,
+                    isLikedSelected,
+                    colorScheme,
+                  ),
+                  title: '我喜欢',
+                  isSelected: isLikedSelected,
+                  onTap: () => context.go(
+                    '/profile/favorites/${FavoriteCollection.likedCollectionId}',
+                  ),
+                  onSecondaryTapDown: (TapDownDetails details) =>
+                      _showCollectionContextMenu(
+                        context: context,
+                        ref: ref,
+                        collection: favoritesState.likedCollection,
+                        globalPosition: details.globalPosition,
+                      ),
+                ),
+                const SizedBox(height: _sidebarRowGap),
+                _SidebarRow(
+                  leading: _sidebarIcon(
+                    Icons.history_rounded,
+                    isRecentSelected,
+                    colorScheme,
+                  ),
+                  title: '历史记录',
+                  isSelected: isRecentSelected,
+                  onTap: () => context.go('/profile/recent'),
+                ),
+                const SizedBox(height: _sidebarRowGap),
+                _SidebarRow(
+                  leading: _sidebarIcon(
+                    Icons.library_music_rounded,
+                    isDownloadsSelected,
+                    colorScheme,
+                  ),
+                  title: '本地',
+                  isSelected: isDownloadsSelected,
+                  onTap: () => context.go('/profile/downloads'),
+                ),
+                _SidebarPlaylistSection(
+                  collections: visibleCollections,
+                  currentLocation: widget.currentLocation,
+                  onAddPressed: () => _handleAddPressed(context, ref),
+                  onCollectionSecondaryTap:
+                      (FavoriteCollection collection, TapDownDetails details) {
+                        _showCollectionContextMenu(
+                          context: context,
+                          ref: ref,
+                          collection: collection,
+                          globalPosition: details.globalPosition,
+                        );
+                      },
+                ),
+                const SizedBox(height: AppSpacing.sm),
               ],
             ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          _SidebarFooter(
+            isSettingsSelected: isSettingsSelected,
+            isAppearanceSelected: isThemeSelected,
+            isAboutSelected: isAboutSelected,
+            onSettings: () => context.go('/settings'),
+            onAppearance: () => context.go('/settings/theme'),
+            onAbout: () => context.go('/settings/about'),
           ),
         ],
       ),
@@ -476,7 +464,6 @@ class _DesktopProfileSidebarState extends ConsumerState<DesktopProfileSidebar> {
     required FavoriteCollection collection,
     required Offset globalPosition,
   }) {
-    // 没有可操作项（例如「我喜欢」这种系统歌单）时不弹空菜单。
     if (collection.isSystem && !collection.isRemote) {
       return;
     }
@@ -793,64 +780,105 @@ enum _AddAction { localCreate, remoteImport }
 
 enum _RemoteImportMode { localCopy, bindAndSync }
 
-class _SidebarAccountHeader extends ConsumerWidget {
-  const _SidebarAccountHeader();
+Widget _sidebarIcon(IconData icon, bool isSelected, ColorScheme colorScheme) {
+  return Icon(
+    icon,
+    size: 20,
+    color: isSelected ? colorScheme.primary : colorScheme.onSurfaceVariant,
+  );
+}
+
+class _SidebarAccountCard extends ConsumerWidget {
+  const _SidebarAccountCard();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme colorScheme = theme.colorScheme;
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
     final BiliSession? session = ref.watch(biliSessionControllerProvider);
     final bool isLoggedIn = session?.isLoggedIn ?? false;
     final String title = isLoggedIn
         ? (session?.uname?.isNotEmpty == true ? session!.uname! : '已登录')
+        : '未登录';
+    final int? mid = session?.mid;
+    final String subtitle = isLoggedIn
+        ? (mid == null ? 'B站账号' : 'UID $mid')
         : '点击登录';
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: isLoggedIn ? null : () => context.push('/auth'),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
-          child: Row(
-            children: <Widget>[
-              CommonCachedAvatar(
-                imageUrl: isLoggedIn ? session?.face : null,
-                size: 32,
-                backgroundColor: colorScheme.primary.withValues(alpha: 0.12),
-                fallbackIcon: Icons.person_rounded,
-                iconColor: colorScheme.primary,
-                iconSize: 18,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: colorScheme.onSurface,
-                    fontWeight: FontWeight.w700,
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: appSurfaceContainerColor(context, alpha: 0.55),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          mouseCursor: SystemMouseCursors.click,
+          onTap: isLoggedIn ? null : () => context.push('/auth'),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.sm + 2,
+              AppSpacing.sm,
+              6,
+              AppSpacing.sm,
+            ),
+            child: Row(
+              children: <Widget>[
+                CommonCachedAvatar(
+                  imageUrl: isLoggedIn ? session?.face : null,
+                  size: 40,
+                  backgroundColor: colorScheme.primary.withValues(alpha: 0.12),
+                  fallbackIcon: Icons.person_rounded,
+                  iconColor: colorScheme.primary,
+                  iconSize: 20,
+                ),
+                const SizedBox(width: _sidebarLeadingGap),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 15,
+                          height: 1.2,
+                          fontWeight: FontWeight.w700,
+                          color: colorScheme.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.metaFrom(
+                          colorScheme,
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-              if (isLoggedIn)
-                SizedBox(
-                  width: 32,
-                  height: 32,
-                  child: IconButton(
-                    padding: EdgeInsets.zero,
-                    tooltip: '退出登录',
-                    onPressed: () => _handleLogoutPressed(context, ref),
-                    icon: Icon(
-                      Icons.logout_rounded,
-                      color: colorScheme.onSurfaceVariant,
-                      size: 19,
+                if (isLoggedIn)
+                  SizedBox(
+                    width: 30,
+                    height: 30,
+                    child: IconButton(
+                      padding: EdgeInsets.zero,
+                      tooltip: '退出登录',
+                      onPressed: () => _handleLogoutPressed(context, ref),
+                      icon: Icon(
+                        Icons.logout_rounded,
+                        color: colorScheme.onSurfaceVariant,
+                        size: 18,
+                      ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -898,113 +926,120 @@ class _SidebarAccountHeader extends ConsumerWidget {
   }
 }
 
-class _SidebarShortcutButton extends StatelessWidget {
-  const _SidebarShortcutButton({
-    required this.icon,
-    required this.isSelected,
+class _SidebarStatsCard extends StatelessWidget {
+  const _SidebarStatsCard({
+    required this.likedCount,
+    required this.recentCount,
+    required this.downloadCount,
+    required this.onLikedTap,
+    required this.onRecentTap,
+    required this.onDownloadTap,
+  });
+
+  final int likedCount;
+  final int recentCount;
+  final int downloadCount;
+  final VoidCallback onLikedTap;
+  final VoidCallback onRecentTap;
+  final VoidCallback onDownloadTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color dividerColor = appDividerColor(context).withValues(alpha: 0.55);
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: appElevatedCardDecoration(context, radius: AppRadius.md),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: _SidebarStatCell(
+              label: '喜欢',
+              count: likedCount,
+              onTap: onLikedTap,
+            ),
+          ),
+          _SidebarStatDivider(color: dividerColor),
+          Expanded(
+            child: _SidebarStatCell(
+              label: '最近',
+              count: recentCount,
+              onTap: onRecentTap,
+            ),
+          ),
+          _SidebarStatDivider(color: dividerColor),
+          Expanded(
+            child: _SidebarStatCell(
+              label: '下载',
+              count: downloadCount,
+              onTap: onDownloadTap,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SidebarStatDivider extends StatelessWidget {
+  const _SidebarStatDivider({required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(width: 1, height: 24, color: color);
+  }
+}
+
+class _SidebarStatCell extends StatelessWidget {
+  const _SidebarStatCell({
+    required this.label,
+    required this.count,
     required this.onTap,
   });
 
-  final IconData icon;
-  final bool isSelected;
+  final String label;
+  final int count;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
     return Material(
-      color: isSelected
-          ? colorScheme.surfaceContainerHighest
-          : colorScheme.surfaceContainerHigh.withValues(alpha: 0.58),
-      borderRadius: BorderRadius.circular(10),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: onTap,
-        child: SizedBox(
-          height: 48,
-          child: Icon(
-            icon,
-            color: isSelected
-                ? colorScheme.onSurface
-                : colorScheme.onSurfaceVariant,
-            size: 22,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SidebarListItem extends StatelessWidget {
-  const _SidebarListItem({
-    required this.leading,
-    required this.title,
-    required this.count,
-    required this.isSelected,
-    required this.onTap,
-    this.onSecondaryTapDown,
-    this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-    this.showZeroCount = true,
-    this.isRemote = false,
-  });
-
-  final Widget leading;
-  final String title;
-  final int count;
-  final bool isSelected;
-  final VoidCallback onTap;
-  final GestureTapDownCallback? onSecondaryTapDown;
-  final EdgeInsetsGeometry padding;
-  final bool showZeroCount;
-  final bool isRemote;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme colorScheme = theme.colorScheme;
-    final Color foregroundColor = isSelected
-        ? colorScheme.onSurface
-        : colorScheme.onSurfaceVariant;
-    final String label = showZeroCount || count > 0 ? '$title·$count' : title;
-
-    return Material(
-      color: isSelected
-          ? colorScheme.surfaceContainerHighest
-          : Colors.transparent,
-      borderRadius: BorderRadius.circular(10),
+      color: Colors.transparent,
       child: InkWell(
         mouseCursor: SystemMouseCursors.click,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.xs),
         onTap: onTap,
-        onSecondaryTapDown: onSecondaryTapDown,
         child: Padding(
-          padding: padding,
-          child: Row(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm + 2),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              leading,
-              const SizedBox(width: 14),
-              Expanded(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: foregroundColor,
-                    fontWeight: FontWeight.w700,
-                  ),
+              Text(
+                '$count',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 18,
+                  height: 1.05,
+                  fontWeight: FontWeight.w800,
+                  color: colorScheme.onSurface,
+                  fontFeatures: const <FontFeature>[
+                    FontFeature.tabularFigures(),
+                  ],
                 ),
               ),
-              if (isRemote) ...<Widget>[
-                const SizedBox(width: 6),
-                Tooltip(
-                  message: 'B站收藏夹同步',
-                  child: Icon(
-                    Icons.sync_rounded,
-                    size: 12,
-                    color: colorScheme.primary.withValues(alpha: 0.8),
-                  ),
-                ),
-              ],
+              const SizedBox(height: 3),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.metaFrom(
+                  colorScheme,
+                  fontSize: 11.5,
+                ).copyWith(fontWeight: FontWeight.w600),
+              ),
             ],
           ),
         ),
@@ -1013,42 +1048,359 @@ class _SidebarListItem extends StatelessWidget {
   }
 }
 
-class _CollectionHeader extends StatelessWidget {
-  const _CollectionHeader({required this.onAddPressed});
+class _SidebarQuickGroup extends StatelessWidget {
+  const _SidebarQuickGroup({required this.children});
 
-  final VoidCallback onAddPressed;
+  final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme colorScheme = theme.colorScheme;
-    return Row(
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: appSurfaceContainerColor(context, alpha: 0.5),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          for (int index = 0; index < children.length; index += 1) ...<Widget>[
+            if (index > 0) const SizedBox(height: _sidebarRowGap),
+            children[index],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _SidebarRow extends StatelessWidget {
+  const _SidebarRow({
+    required this.leading,
+    required this.title,
+    required this.isSelected,
+    required this.onTap,
+    this.count,
+    this.trailing,
+    this.tooltip,
+    this.onSecondaryTapDown,
+  });
+
+  final Widget leading;
+  final String title;
+  final bool isSelected;
+  final VoidCallback onTap;
+  final int? count;
+  final Widget? trailing;
+  final String? tooltip;
+  final GestureTapDownCallback? onSecondaryTapDown;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    final BorderRadius radius = BorderRadius.circular(AppRadius.sm);
+    final Color foregroundColor = isSelected
+        ? colorScheme.primary
+        : colorScheme.onSurface;
+    final int? resolvedCount = count;
+    final Widget? extraTrailing = trailing;
+
+    final Widget content = SizedBox(
+      height: _sidebarRowHeight,
+      child: Stack(
+        children: <Widget>[
+          Positioned.fill(
+            child: Material(
+              color: isSelected
+                  ? colorScheme.primary.withValues(alpha: 0.12)
+                  : Colors.transparent,
+              borderRadius: radius,
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                mouseCursor: SystemMouseCursors.click,
+                borderRadius: radius,
+                onTap: onTap,
+                onSecondaryTapDown: onSecondaryTapDown,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: _sidebarRowInset,
+                  ),
+                  child: Row(
+                    children: <Widget>[
+                      leading,
+                      const SizedBox(width: _sidebarLeadingGap),
+                      Expanded(
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.listTitleFrom(
+                            colorScheme,
+                          ).copyWith(color: foregroundColor),
+                        ),
+                      ),
+                      if (resolvedCount != null) ...<Widget>[
+                        const SizedBox(width: AppSpacing.sm),
+                        Text(
+                          '$resolvedCount',
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontSize: 12,
+                            height: 1.2,
+                            fontWeight: FontWeight.w600,
+                            color: colorScheme.onSurfaceVariant,
+                            fontFeatures: const <FontFeature>[
+                              FontFeature.tabularFigures(),
+                            ],
+                          ),
+                        ),
+                      ],
+                      if (extraTrailing != null) ...<Widget>[
+                        const SizedBox(width: 6),
+                        extraTrailing,
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (isSelected)
+            Positioned(
+              left: 0,
+              top: 11,
+              bottom: 11,
+              child: Container(
+                width: 3,
+                decoration: BoxDecoration(
+                  color: colorScheme.primary,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+
+    final String? message = tooltip;
+    if (message == null) {
+      return content;
+    }
+
+    return Tooltip(
+      message: message,
+      waitDuration: const Duration(milliseconds: 600),
+      child: content,
+    );
+  }
+}
+
+class _SidebarPlaylistSection extends ConsumerWidget {
+  const _SidebarPlaylistSection({
+    required this.collections,
+    required this.currentLocation,
+    required this.onAddPressed,
+    required this.onCollectionSecondaryTap,
+  });
+
+  final List<FavoriteCollection> collections;
+  final String currentLocation;
+  final VoidCallback onAddPressed;
+  final void Function(FavoriteCollection collection, TapDownDetails details)
+  onCollectionSecondaryTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    final FavoritesIndex favoritesIndex = ref.watch(favoritesIndexProvider);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Expanded(
-          child: Text(
-            '歌单',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: colorScheme.onSurface,
-              fontWeight: FontWeight.w800,
+        DesktopSectionHeader(
+          title: '我的歌单',
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.xs + 2,
+            AppSpacing.lg,
+            AppSpacing.xs,
+            AppSpacing.xs,
+          ),
+          trailing: SizedBox(
+            width: 28,
+            height: 28,
+            child: IconButton(
+              padding: EdgeInsets.zero,
+              tooltip: '添加歌单',
+              onPressed: onAddPressed,
+              icon: Icon(
+                Icons.add_rounded,
+                size: 18,
+                color: colorScheme.primary,
+              ),
             ),
           ),
         ),
-        const SizedBox(width: 12),
-        SizedBox(
-          width: 28,
-          height: 28,
-          child: IconButton(
-            padding: EdgeInsets.zero,
-            tooltip: '添加歌单',
-            onPressed: onAddPressed,
-            icon: Icon(
-              Icons.add_rounded,
-              color: colorScheme.onSurfaceVariant,
-              size: 18,
+        if (collections.isEmpty)
+          _EmptyPlaylistCard(onTap: onAddPressed)
+        else
+          for (
+            int index = 0;
+            index < collections.length;
+            index += 1
+          ) ...<Widget>[
+            if (index > 0) const SizedBox(height: _sidebarRowGap),
+            _buildCollectionRow(
+              context: context,
+              colorScheme: colorScheme,
+              collection: collections[index],
+              favoritesIndex: favoritesIndex,
             ),
-          ),
+          ],
+      ],
+    );
+  }
+
+  Widget _buildCollectionRow({
+    required BuildContext context,
+    required ColorScheme colorScheme,
+    required FavoriteCollection collection,
+    required FavoritesIndex favoritesIndex,
+  }) {
+    final List<FavoriteEntry> items = favoritesIndex.itemsForCollection(
+      collection.id,
+    );
+    final FavoriteEntry? latestItem = items.isEmpty ? null : items.first;
+    final int count = favoritesIndex.itemCountForCollection(collection.id);
+
+    return _SidebarRow(
+      leading: _SidebarPlaylistCover(coverUrl: latestItem?.coverUrl),
+      title: collection.name,
+      count: count > 0 ? count : null,
+      trailing: collection.isRemote
+          ? Tooltip(
+              message: 'B站收藏夹同步',
+              child: Icon(
+                Icons.sync_rounded,
+                size: 12,
+                color: colorScheme.onSurfaceVariant,
+              ),
+            )
+          : null,
+      isSelected: currentLocation == '/profile/favorites/${collection.id}',
+      onTap: () => context.go('/profile/favorites/${collection.id}'),
+      onSecondaryTapDown: (TapDownDetails details) =>
+          onCollectionSecondaryTap(collection, details),
+    );
+  }
+}
+
+class _SidebarFooter extends StatelessWidget {
+  const _SidebarFooter({
+    required this.isSettingsSelected,
+    required this.isAppearanceSelected,
+    required this.isAboutSelected,
+    required this.onSettings,
+    required this.onAppearance,
+    required this.onAbout,
+  });
+
+  final bool isSettingsSelected;
+  final bool isAppearanceSelected;
+  final bool isAboutSelected;
+  final VoidCallback onSettings;
+  final VoidCallback onAppearance;
+  final VoidCallback onAbout;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Container(
+          height: 1,
+          color: appDividerColor(context).withValues(alpha: 0.45),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        _SidebarFooterRow(
+          icon: Icons.settings_rounded,
+          label: '设置',
+          isSelected: isSettingsSelected,
+          onTap: onSettings,
+        ),
+        _SidebarFooterRow(
+          icon: Icons.palette_outlined,
+          label: '外观',
+          isSelected: isAppearanceSelected,
+          onTap: onAppearance,
+        ),
+        _SidebarFooterRow(
+          icon: Icons.info_outline_rounded,
+          label: '关于',
+          isSelected: isAboutSelected,
+          onTap: onAbout,
         ),
       ],
+    );
+  }
+}
+
+class _SidebarFooterRow extends StatelessWidget {
+  const _SidebarFooterRow({
+    required this.icon,
+    required this.label,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    final BorderRadius radius = BorderRadius.circular(AppRadius.sm);
+    final Color foregroundColor = isSelected
+        ? colorScheme.primary
+        : colorScheme.onSurfaceVariant;
+
+    return SizedBox(
+      height: 32,
+      child: Material(
+        color: isSelected
+            ? colorScheme.primary.withValues(alpha: 0.10)
+            : Colors.transparent,
+        borderRadius: radius,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          mouseCursor: SystemMouseCursors.click,
+          borderRadius: radius,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: _sidebarRowInset),
+            child: Row(
+              children: <Widget>[
+                Icon(icon, size: 17, color: foregroundColor),
+                const SizedBox(width: _sidebarLeadingGap),
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      height: 1.2,
+                      fontWeight: FontWeight.w600,
+                      color: foregroundColor,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -1097,19 +1449,72 @@ class _SidebarPlaylistPlaceholder extends StatelessWidget {
   }
 }
 
-class _EmptyCollectionHint extends StatelessWidget {
-  const _EmptyCollectionHint();
+class _EmptyPlaylistCard extends StatelessWidget {
+  const _EmptyPlaylistCard({required this.onTap});
+
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme colorScheme = theme.colorScheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
-      child: Text(
-        '暂无歌单，点 + 新建',
-        style: theme.textTheme.bodySmall?.copyWith(
-          color: colorScheme.onSurfaceVariant.withValues(alpha: 0.72),
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: appSurfaceContainerColor(context, alpha: 0.45),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+        border: Border.all(
+          color: appDividerColor(context).withValues(alpha: 0.6),
+          width: 0.8,
+        ),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          mouseCursor: SystemMouseCursors.click,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.sm + 2),
+            child: Row(
+              children: <Widget>[
+                Icon(
+                  Icons.playlist_add_rounded,
+                  size: 22,
+                  color: colorScheme.primary,
+                ),
+                const SizedBox(width: _sidebarLeadingGap),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Text(
+                        '新建歌单',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          height: 1.2,
+                          fontWeight: FontWeight.w700,
+                          color: colorScheme.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '把喜欢的歌整理成歌单',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.metaFrom(
+                          colorScheme,
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

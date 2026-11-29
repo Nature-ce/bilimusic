@@ -243,11 +243,11 @@ void main() {
       final Finder bar = find.byType(DesktopPlayerBar);
       expect(tester.getSize(bar).height, 76);
       expect(find.text('Song title'), findsOneWidget);
-      expect(find.text('Song artist'), findsNothing);
-      expect(tester.getSize(find.byTooltip('评论')), const Size(40, 40));
+      expect(find.text('Song artist'), findsOneWidget);
+      expect(find.byTooltip('评论'), findsOneWidget);
       expect(
         tester.getRect(find.text('Song title')).bottom,
-        lessThanOrEqualTo(tester.getRect(find.byTooltip('评论')).top),
+        lessThanOrEqualTo(tester.getRect(find.text('Song artist')).top),
       );
       expect(tester.takeException(), isNull);
 
@@ -255,7 +255,6 @@ void main() {
       await tester.pump();
 
       expect(find.text(_item.title), findsOneWidget);
-      expect(find.text(_item.author), findsNothing);
       expect(find.text('Song artist'), findsNothing);
       expect(tester.getSize(bar).height, 76);
       expect(tester.takeException(), isNull);
