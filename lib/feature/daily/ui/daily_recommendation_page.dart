@@ -32,9 +32,9 @@ class DailyRecommendationPage extends ConsumerStatefulWidget {
 class _DailyRecommendationPageState
     extends ConsumerState<DailyRecommendationPage> {
   static const String sourceLabel = '每日推荐';
-  static const double _wideBreakpoint = 900;
-  static const double _sideMinWidth = 320;
-  static const double _sideMaxWidth = 380;
+  static const double _wideBreakpoint = 720;
+  static const double _sideMinWidth = 300;
+  static const double _sideMaxWidth = 340;
 
   String? _resolvingTrackKey;
   bool _isPlayingAll = false;

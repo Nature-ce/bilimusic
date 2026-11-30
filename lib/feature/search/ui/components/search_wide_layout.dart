@@ -6,9 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 /// 从这一可用宽度起搜索页分两栏：侧栏上限 360 正好是 900 的 2/5。
-const double searchWideBreakpoint = 900;
+const double searchWideBreakpoint = 720;
 
-const double searchSidePanelMaxWidth = 360;
+const double searchSidePanelMaxWidth = 320;
 
 class SearchWideLayout extends StatelessWidget {
   const SearchWideLayout({super.key, required this.main, required this.side});
