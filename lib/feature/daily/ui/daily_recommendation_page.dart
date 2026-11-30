@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:bilimusic/common/components/bottom_page_spacer.dart';
+import 'package:bilimusic/common/components/glass_panel.dart';
 import 'package:bilimusic/common/components/page_app_bar.dart';
 import 'package:bilimusic/common/components/status_view.dart';
 import 'package:bilimusic/common/util/player_util.dart';
@@ -17,6 +19,7 @@ import 'package:bilimusic/feature/home/ui/components/track_row_tile.dart';
 import 'package:bilimusic/feature/player/domain/playable_item.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 class DailyRecommendationPage extends ConsumerStatefulWidget {
   const DailyRecommendationPage({super.key});
@@ -29,6 +32,9 @@ class DailyRecommendationPage extends ConsumerStatefulWidget {
 class _DailyRecommendationPageState
     extends ConsumerState<DailyRecommendationPage> {
   static const String sourceLabel = '每日推荐';
+  static const double _wideBreakpoint = 900;
+  static const double _sideMinWidth = 320;
+  static const double _sideMaxWidth = 380;
 
   String? _resolvingTrackKey;
   bool _isPlayingAll = false;
@@ -145,16 +151,73 @@ class _DailyRecommendationPageState
 
     return Scaffold(
       appBar: PageAppBar(title: const Text('每日推荐')),
-      body: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-        children: state.picks.isEmpty
-            ? <Widget>[
-                ..._buildEmptyState(state, colorScheme),
-                const BottomPageSpacer(),
-              ]
-            : <Widget>[..._buildContent(state), const BottomPageSpacer()],
+      body: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          if (constraints.maxWidth >= _wideBreakpoint &&
+              state.picks.isNotEmpty) {
+            return _buildWideBody(state, constraints.maxWidth);
+          }
+          return ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            children: state.picks.isEmpty
+                ? <Widget>[
+                    ..._buildEmptyState(state, colorScheme),
+                    const BottomPageSpacer(),
+                  ]
+                : <Widget>[..._buildContent(state), const BottomPageSpacer()],
+          );
+        },
       ),
+    );
+  }
+
+  Widget _buildWideBody(DailyRecommendationState state, double availableWidth) {
+    final List<DailyPick> picks = state.picks;
+    final double sideWidth = math.min(
+      math.max(availableWidth / 3, _sideMinWidth),
+      _sideMaxWidth,
+    );
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Expanded(child: _buildTrackList(picks)),
+          const SizedBox(width: AppSpacing.xxl),
+          SizedBox(
+            width: sideWidth,
+            child: SingleChildScrollView(
+              child: _DailyInfoCard(
+                coverUrl: picks.first.coverUrl.trim(),
+                trackCount: picks.length,
+                isPersonalized: state.isPersonalized,
+                busy: _isPlayingAll,
+                resolved: _playAllResolved,
+                total: _playAllTotal,
+                onPlayAll: () => _playAll(picks),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTrackList(List<DailyPick> picks) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme colorScheme = theme.colorScheme;
+
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: EdgeInsets.zero,
+      children: <Widget>[
+        _buildTrackSectionHeader(theme, colorScheme, picks.length),
+        const SizedBox(height: AppSpacing.sm),
+        ..._buildTrackRows(picks),
+        const BottomPageSpacer(),
+      ],
     );
   }
 
@@ -210,25 +273,39 @@ class _DailyRecommendationPageState
         playAllLabel: '播放全部',
       ),
       const SizedBox(height: AppSpacing.xl),
-      Row(
-        children: <Widget>[
-          Text(
-            '歌曲',
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const Spacer(),
-          Text(
-            '共 ${picks.length} 首',
-            style: AppTextStyles.meta(theme, fontSize: 11.5).copyWith(
-              fontWeight: FontWeight.w700,
-              color: colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
+      _buildTrackSectionHeader(theme, colorScheme, picks.length),
       const SizedBox(height: AppSpacing.sm),
+      ..._buildTrackRows(picks),
+    ];
+  }
+
+  Widget _buildTrackSectionHeader(
+    ThemeData theme,
+    ColorScheme colorScheme,
+    int trackCount,
+  ) {
+    return Row(
+      children: <Widget>[
+        Text(
+          '歌曲',
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const Spacer(),
+        Text(
+          '共 $trackCount 首',
+          style: AppTextStyles.meta(theme, fontSize: 11.5).copyWith(
+            fontWeight: FontWeight.w700,
+            color: colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
+
+  List<Widget> _buildTrackRows(List<DailyPick> picks) {
+    return <Widget>[
       for (int index = 0; index < picks.length; index += 1)
         TrackRowTile(
           rank: index + 1,
@@ -240,6 +317,66 @@ class _DailyRecommendationPageState
           onTap: () => _playTrack(picks[index]),
         ),
     ];
+  }
+}
+
+class _DailyInfoCard extends StatelessWidget {
+  const _DailyInfoCard({
+    required this.coverUrl,
+    required this.trackCount,
+    required this.isPersonalized,
+    required this.busy,
+    required this.resolved,
+    required this.total,
+    required this.onPlayAll,
+  });
+
+  final String coverUrl;
+  final int trackCount;
+  final bool isPersonalized;
+  final bool busy;
+  final int resolved;
+  final int total;
+  final VoidCallback onPlayAll;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+
+    return GlassPanel(
+      settings: appFrostGlassSettings(context),
+      shape: LiquidRoundedSuperellipse(
+        borderRadius: AppRadius.xl,
+        side: BorderSide(
+          color: colorScheme.outline.withValues(alpha: 0.2),
+          width: 0.8,
+        ),
+      ),
+      padding: const EdgeInsets.all(AppSpacing.xl),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          CollectionDetailHeader(
+            coverUrl: coverUrl,
+            chipLabel: '每日推荐 · 每天 0 点更新',
+            title: '每日推荐',
+            meta: '共 $trackCount 首 · 今天更新',
+            subMeta: isPersonalized ? '按你的收听口味挑选' : '先按各平台热门挑',
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          CollectionActionRow(
+            playAllKey: const Key('dailyPlayAll'),
+            canPlayAll: true,
+            onPlayAll: onPlayAll,
+            busy: busy,
+            resolved: resolved,
+            total: total,
+            playAllLabel: '播放全部',
+          ),
+        ],
+      ),
+    );
   }
 }
 

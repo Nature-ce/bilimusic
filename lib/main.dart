@@ -27,9 +27,7 @@ import 'package:media_kit/media_kit.dart';
 Future<DesktopAppLifecycle?> bootstrap(ProviderContainer container) async {
   MediaKit.ensureInitialized();
   await PlayerAudioService.initialize();
-  if (PlatformUtil.isMobile) {
-    await LiquidGlassWidgets.initialize();
-  }
+  await LiquidGlassWidgets.initialize();
   await initHive();
   SmartDialog.config.attach = SmartConfigAttach(
     useAnimation: false,

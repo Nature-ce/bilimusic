@@ -115,113 +115,119 @@ class _SettingPageState extends ConsumerState<SettingPage> {
 
     return Scaffold(
       appBar: PageAppBar(title: const Text('设置')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-        children: <Widget>[
-          SettingsGroup(
-            title: '账号与同步',
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 960),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
             children: <Widget>[
-              SettingsTile(
-                icon: Icons.account_circle_outlined,
-                tint: SettingsTint.green,
-                title: 'B 站账号',
-                subtitle: isLoggedIn
-                    ? 'mid: ${session?.mid ?? '-'}'
-                    : '登录后可同步收藏与歌单',
-                value: accountName,
-                onTap: isLoggedIn ? null : () => context.push('/auth'),
-              ),
-              if (isLoggedIn)
-                SettingsTile(
-                  icon: Icons.swap_horiz_rounded,
-                  tint: SettingsTint.blue,
-                  title: '切换账号',
-                  subtitle: '退出当前账号并使用新账号登录',
-                  onTap: _handleSwitchAccount,
-                ),
-              if (isLoggedIn)
-                SettingsTile(
-                  icon: Icons.logout_rounded,
-                  tint: SettingsTint.red,
-                  title: '退出登录',
-                  subtitle: '清除本地登录状态',
-                  danger: true,
-                  onTap: _handleLogoutPressed,
-                ),
-              SettingsTile(
-                icon: Icons.import_export_rounded,
-                tint: SettingsTint.amber,
-                title: '数据导入导出',
-                subtitle: '导出或导入收藏与应用设置',
-                onTap: () => context.push('/settings/app-transfer'),
-              ),
-            ],
-          ),
-          SettingsGroup(
-            title: '播放',
-            children: <Widget>[
-              SettingsTile(
-                icon: Icons.multitrack_audio_outlined,
-                tint: SettingsTint.green,
-                title: '播放器设置',
-                subtitle: '后台播放与音频策略',
-                onTap: () => context.push('/settings/player'),
-              ),
-              if (PlatformUtil.isDesktop)
-                SettingsTile(
-                  icon: Icons.keyboard_command_key_rounded,
-                  tint: SettingsTint.violet,
-                  title: '快捷键',
-                  subtitle: '全局播放控制与窗口显示隐藏',
-                  onTap: () => context.push('/settings/hotkeys'),
-                ),
-            ],
-          ),
-          SettingsGroup(
-            title: '外观与存储',
-            children: <Widget>[
-              SettingsTile(
-                icon: Icons.palette_outlined,
-                tint: SettingsTint.violet,
-                title: '外观设置',
-                subtitle: '主题模式与主题颜色',
-                onTap: () => context.push('/settings/theme'),
-              ),
-              FutureBuilder<int>(
-                future: _cacheSizeFuture,
-                builder: (BuildContext context, AsyncSnapshot<int> snapshot) {
-                  final int size = snapshot.data ?? 0;
-                  return SettingsTile(
-                    icon: Icons.pie_chart_outline,
+              SettingsGroup(
+                title: '账号与同步',
+                children: <Widget>[
+                  SettingsTile(
+                    icon: Icons.account_circle_outlined,
+                    tint: SettingsTint.green,
+                    title: 'B 站账号',
+                    subtitle: isLoggedIn
+                        ? 'mid: ${session?.mid ?? '-'}'
+                        : '登录后可同步收藏与歌单',
+                    value: accountName,
+                    onTap: isLoggedIn ? null : () => context.push('/auth'),
+                  ),
+                  if (isLoggedIn)
+                    SettingsTile(
+                      icon: Icons.swap_horiz_rounded,
+                      tint: SettingsTint.blue,
+                      title: '切换账号',
+                      subtitle: '退出当前账号并使用新账号登录',
+                      onTap: _handleSwitchAccount,
+                    ),
+                  if (isLoggedIn)
+                    SettingsTile(
+                      icon: Icons.logout_rounded,
+                      tint: SettingsTint.red,
+                      title: '退出登录',
+                      subtitle: '清除本地登录状态',
+                      danger: true,
+                      onTap: _handleLogoutPressed,
+                    ),
+                  SettingsTile(
+                    icon: Icons.import_export_rounded,
                     tint: SettingsTint.amber,
-                    title: '缓存管理',
-                    subtitle: '图片、音频、歌词与元信息',
-                    value: size > 0 ? formatBytes(size) : null,
-                    onTap: () async {
-                      await context.push('/settings/cache');
-                      if (!mounted) {
-                        return;
-                      }
-                      await _reloadCacheSize();
-                    },
-                  );
-                },
+                    title: '数据导入导出',
+                    subtitle: '导出或导入收藏与应用设置',
+                    onTap: () => context.push('/settings/app-transfer'),
+                  ),
+                ],
+              ),
+              SettingsGroup(
+                title: '播放',
+                children: <Widget>[
+                  SettingsTile(
+                    icon: Icons.multitrack_audio_outlined,
+                    tint: SettingsTint.green,
+                    title: '播放器设置',
+                    subtitle: '后台播放与音频策略',
+                    onTap: () => context.push('/settings/player'),
+                  ),
+                  if (PlatformUtil.isDesktop)
+                    SettingsTile(
+                      icon: Icons.keyboard_command_key_rounded,
+                      tint: SettingsTint.violet,
+                      title: '快捷键',
+                      subtitle: '全局播放控制与窗口显示隐藏',
+                      onTap: () => context.push('/settings/hotkeys'),
+                    ),
+                ],
+              ),
+              SettingsGroup(
+                title: '外观与存储',
+                children: <Widget>[
+                  SettingsTile(
+                    icon: Icons.palette_outlined,
+                    tint: SettingsTint.violet,
+                    title: '外观设置',
+                    subtitle: '主题模式与主题颜色',
+                    onTap: () => context.push('/settings/theme'),
+                  ),
+                  FutureBuilder<int>(
+                    future: _cacheSizeFuture,
+                    builder:
+                        (BuildContext context, AsyncSnapshot<int> snapshot) {
+                          final int size = snapshot.data ?? 0;
+                          return SettingsTile(
+                            icon: Icons.pie_chart_outline,
+                            tint: SettingsTint.amber,
+                            title: '缓存管理',
+                            subtitle: '图片、音频、歌词与元信息',
+                            value: size > 0 ? formatBytes(size) : null,
+                            onTap: () async {
+                              await context.push('/settings/cache');
+                              if (!mounted) {
+                                return;
+                              }
+                              await _reloadCacheSize();
+                            },
+                          );
+                        },
+                  ),
+                ],
+              ),
+              SettingsGroup(
+                title: '关于',
+                children: <Widget>[
+                  SettingsTile(
+                    icon: Icons.info_outline_rounded,
+                    tint: SettingsTint.red,
+                    title: '版本与更新',
+                    subtitle: '检查更新 / 问题反馈 / 开源许可',
+                    onTap: () => context.push('/settings/about'),
+                  ),
+                ],
               ),
             ],
           ),
-          SettingsGroup(
-            title: '关于',
-            children: <Widget>[
-              SettingsTile(
-                icon: Icons.info_outline_rounded,
-                tint: SettingsTint.red,
-                title: '版本与更新',
-                subtitle: '检查更新 / 问题反馈 / 开源许可',
-                onTap: () => context.push('/settings/about'),
-              ),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }

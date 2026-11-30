@@ -57,13 +57,18 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
             const SizedBox(width: 8),
           ],
         ),
-        body: hasContent
-            ? _buildBody(state)
-            : const StatusView(
-                icon: Icons.download_done_rounded,
-                title: '还没有下载内容',
-                description: '去播放器里点下载，离线也能随时听',
-              ),
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 960),
+            child: hasContent
+                ? _buildBody(state)
+                : const StatusView(
+                    icon: Icons.download_done_rounded,
+                    title: '还没有下载内容',
+                    description: '去播放器里点下载，离线也能随时听',
+                  ),
+          ),
+        ),
         bottomNavigationBar: _manageMode
             ? _buildManageBar(tracks, selectedTracks)
             : null,

@@ -27,24 +27,23 @@ class ThemeSettingsPage extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: <Widget>[
-          if (PlatformUtil.isMobile)
-            SettingsGroup(
-              title: '材质',
-              children: <Widget>[
-                SettingsSwitchTile(
-                  icon: Icons.blur_on_rounded,
-                  tint: SettingsTint.violet,
-                  title: '玻璃导航栏 / 播放栏',
-                  subtitle: '关闭后使用纯色底，低端机更流畅',
-                  value: useGlassBar,
-                  onChanged: (bool value) async {
-                    await ref
-                        .read(appearanceSettingLogicProvider.notifier)
-                        .setUseGlassBar(value);
-                  },
-                ),
-              ],
-            ),
+          SettingsGroup(
+            title: '材质',
+            children: <Widget>[
+              SettingsSwitchTile(
+                icon: Icons.blur_on_rounded,
+                tint: SettingsTint.violet,
+                title: '玻璃材质',
+                subtitle: '默认开启；关闭后改用纯色底，低端设备更流畅',
+                value: useGlassBar,
+                onChanged: (bool value) async {
+                  await ref
+                      .read(appearanceSettingLogicProvider.notifier)
+                      .setUseGlassBar(value);
+                },
+              ),
+            ],
+          ),
           SettingsGroup(
             title: '主题模式',
             children: <Widget>[

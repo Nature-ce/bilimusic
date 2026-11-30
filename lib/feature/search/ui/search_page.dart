@@ -10,6 +10,8 @@ import 'package:bilimusic/feature/search/logic/search_controller.dart';
 import 'package:bilimusic/feature/search/ui/components/search_input_area.dart';
 import 'package:bilimusic/feature/search/ui/components/search_results_view.dart';
 import 'package:bilimusic/feature/search/ui/components/search_login_hint.dart';
+import 'package:bilimusic/feature/search/ui/components/search_side_panel.dart';
+import 'package:bilimusic/feature/search/ui/components/search_wide_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -109,64 +111,82 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                 ),
               const SearchLoginHint(),
               Expanded(
-                child:
-                    !isShowingSuggestions &&
-                        state.submittedQuery?.isNotEmpty == true
-                    ? SearchResultsView(
-                        state: state,
-                        onLoadMore: controller.loadNextPage,
-                        onChangeSort: controller.changeSort,
-                        onPlayItem: (SearchResultItem item) async {
-                          await PlayerUtil.playItemAndOpenPlayer(
-                            context,
-                            ref,
-                            item: item.toPlayableItem(),
-                            sourceLabel: '搜索结果',
+                child: LayoutBuilder(
+                  builder: (BuildContext context, BoxConstraints constraints) {
+                    if (constraints.maxWidth >= searchWideBreakpoint) {
+                      return SearchWideLayout(
+                        main: _buildResultsView(state, controller),
+                        side: SearchSidePanel(
+                          query: trimmedQuery,
+                          recentKeywords: state.recentKeywords,
+                          suggestions: state.suggestions,
+                          isLoadingSuggestions: state.isLoadingSuggestions,
+                          showSuggestions: isShowingSuggestions,
+                          onClearHistory: controller.clearHistory,
+                          onSelectKeyword: (String value) {
+                            _submitSearch(controller, value);
+                          },
+                        ),
+                      );
+                    }
+
+                    return !isShowingSuggestions &&
+                            state.submittedQuery?.isNotEmpty == true
+                        ? _buildResultsView(state, controller)
+                        : SearchIdleView(
+                            isDesktop: isDesktop,
+                            isShowingSuggestions: isShowingSuggestions,
+                            query: trimmedQuery,
+                            recentKeywords: state.recentKeywords,
+                            suggestions: state.suggestions,
+                            isLoadingSuggestions: state.isLoadingSuggestions,
+                            onClearHistory: controller.clearHistory,
+                            onSelectKeyword: (String value) {
+                              _submitSearch(controller, value);
+                            },
                           );
-                        },
-                        onPlayNext: (SearchResultItem item) async {
-                          final PlayableItem resolvedItem = await ref
-                              .read(biliPlayerRepositoryProvider)
-                              .resolvePreferredPart(
-                                item.toPlayableItem(),
-                                preferredPage: 1,
-                              );
-                          await ref
-                              .read(playerControllerProvider.notifier)
-                              .playNext(resolvedItem);
-                        },
-                        onEnqueue: (SearchResultItem item) async {
-                          final PlayableItem resolvedItem = await ref
-                              .read(biliPlayerRepositoryProvider)
-                              .resolvePreferredPart(
-                                item.toPlayableItem(),
-                                preferredPage: 1,
-                              );
-                          await ref
-                              .read(playerControllerProvider.notifier)
-                              .enqueue(<PlayableItem>[resolvedItem]);
-                        },
-                        onTapUser: (SearchUserItem item) {
-                          context.push('/up/${item.mid}');
-                        },
-                      )
-                    : SearchIdleView(
-                        isDesktop: isDesktop,
-                        isShowingSuggestions: isShowingSuggestions,
-                        query: trimmedQuery,
-                        recentKeywords: state.recentKeywords,
-                        suggestions: state.suggestions,
-                        isLoadingSuggestions: state.isLoadingSuggestions,
-                        onClearHistory: controller.clearHistory,
-                        onSelectKeyword: (String value) {
-                          _submitSearch(controller, value);
-                        },
-                      ),
+                  },
+                ),
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildResultsView(SearchState state, SearchPageController controller) {
+    return SearchResultsView(
+      state: state,
+      onLoadMore: controller.loadNextPage,
+      onChangeSort: controller.changeSort,
+      onPlayItem: (SearchResultItem item) async {
+        await PlayerUtil.playItemAndOpenPlayer(
+          context,
+          ref,
+          item: item.toPlayableItem(),
+          sourceLabel: '搜索结果',
+        );
+      },
+      onPlayNext: (SearchResultItem item) async {
+        final PlayableItem resolvedItem = await ref
+            .read(biliPlayerRepositoryProvider)
+            .resolvePreferredPart(item.toPlayableItem(), preferredPage: 1);
+        await ref
+            .read(playerControllerProvider.notifier)
+            .playNext(resolvedItem);
+      },
+      onEnqueue: (SearchResultItem item) async {
+        final PlayableItem resolvedItem = await ref
+            .read(biliPlayerRepositoryProvider)
+            .resolvePreferredPart(item.toPlayableItem(), preferredPage: 1);
+        await ref.read(playerControllerProvider.notifier).enqueue(
+          <PlayableItem>[resolvedItem],
+        );
+      },
+      onTapUser: (SearchUserItem item) {
+        context.push('/up/${item.mid}');
+      },
     );
   }
 

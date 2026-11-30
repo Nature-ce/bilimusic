@@ -9,6 +9,7 @@ import 'package:bilimusic/feature/search/logic/hot_search_controller.dart';
 import 'package:bilimusic/feature/search/ui/components/highlight_text.dart';
 import 'package:bilimusic/feature/search/ui/components/hot_search_section.dart';
 import 'package:bilimusic/feature/search/ui/components/search_history_layout.dart';
+import 'package:bilimusic/feature/search/ui/components/search_wide_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -131,11 +132,15 @@ class SearchPanel extends ConsumerWidget {
     required this.recentKeywords,
     required this.onClearHistory,
     required this.onSelectKeyword,
+    this.glass = false,
   });
 
   final List<String> recentKeywords;
   final VoidCallback onClearHistory;
   final ValueChanged<String> onSelectKeyword;
+
+  /// 宽屏右侧列使用磨砂玻璃面板，移动端单列仍用原白卡片。
+  final bool glass;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -147,43 +152,45 @@ class SearchPanel extends ConsumerWidget {
     }
 
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    final Widget content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        if (hasHistory)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
+            child: SearchHistorySection(
+              recentKeywords: recentKeywords,
+              onClearHistory: onClearHistory,
+              onSelectKeyword: onSelectKeyword,
+            ),
+          ),
+        if (hasHistory && hasHot) ...<Widget>[
+          const SizedBox(height: 14),
+          Divider(
+            height: 1,
+            thickness: 1,
+            color: colorScheme.outlineVariant.withValues(alpha: 0.6),
+          ),
+        ],
+        if (hasHot)
+          Padding(
+            padding: EdgeInsets.fromLTRB(14, hasHistory ? 12 : 14, 14, 8),
+            child: HotSearchSection(
+              items: hotItems,
+              onSelectKeyword: onSelectKeyword,
+            ),
+          ),
+      ],
+    );
+
+    if (glass) {
+      return SearchGlassPanel(child: content);
+    }
 
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: appElevatedCardDecoration(context, radius: AppRadius.lg),
-      child: Material(
-        color: Colors.transparent,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            if (hasHistory)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
-                child: SearchHistorySection(
-                  recentKeywords: recentKeywords,
-                  onClearHistory: onClearHistory,
-                  onSelectKeyword: onSelectKeyword,
-                ),
-              ),
-            if (hasHistory && hasHot) ...<Widget>[
-              const SizedBox(height: 14),
-              Divider(
-                height: 1,
-                thickness: 1,
-                color: colorScheme.outlineVariant.withValues(alpha: 0.6),
-              ),
-            ],
-            if (hasHot)
-              Padding(
-                padding: EdgeInsets.fromLTRB(14, hasHistory ? 12 : 14, 14, 8),
-                child: HotSearchSection(
-                  items: hotItems,
-                  onSelectKeyword: onSelectKeyword,
-                ),
-              ),
-          ],
-        ),
-      ),
+      child: Material(color: Colors.transparent, child: content),
     );
   }
 }
