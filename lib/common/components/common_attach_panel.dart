@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
+import 'package:bilimusic/common/components/glass_panel.dart';
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 class CommonAttachPanel extends StatelessWidget {
   const CommonAttachPanel({
@@ -12,6 +14,7 @@ class CommonAttachPanel extends StatelessWidget {
     this.padding,
     this.arrowSize = 18,
     this.borderRadius = 8,
+    this.glass = false,
   });
 
   final Widget child;
@@ -21,11 +24,29 @@ class CommonAttachPanel extends StatelessWidget {
   final EdgeInsetsGeometry? padding;
   final double arrowSize;
   final double borderRadius;
+  final bool glass;
 
   @override
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
     final double resolvedBodyHeight = bodyHeight ?? height - arrowSize + 6;
+
+    if (glass) {
+      return SizedBox(
+        width: width,
+        height: height,
+        child: GlassPanel(
+          settings: appFrostGlassSettings(context),
+          shape: LiquidRoundedSuperellipse(borderRadius: borderRadius),
+          clipBehavior: Clip.antiAlias,
+          child: SizedBox(
+            width: width,
+            height: resolvedBodyHeight,
+            child: Padding(padding: padding ?? EdgeInsets.zero, child: child),
+          ),
+        ),
+      );
+    }
 
     return Material(
       color: Colors.transparent,

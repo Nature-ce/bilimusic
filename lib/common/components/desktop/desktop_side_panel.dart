@@ -1,4 +1,7 @@
+import 'package:bilimusic/common/components/glass_panel.dart';
+import 'package:bilimusic/core/theme/app_design.dart';
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 
 const String desktopSidePanelTag = 'desktop_side_panel';
@@ -20,6 +23,7 @@ class DesktopSidePanel extends StatelessWidget {
     this.backgroundColor,
     this.borderRadius = const BorderRadius.all(Radius.circular(12)),
     this.clipBehavior = Clip.antiAlias,
+    this.glass = false,
   });
 
   final Widget child;
@@ -29,10 +33,24 @@ class DesktopSidePanel extends StatelessWidget {
   final Color? backgroundColor;
   final BorderRadiusGeometry borderRadius;
   final Clip clipBehavior;
+  final bool glass;
 
   @override
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
+
+    if (glass) {
+      return SizedBox(
+        width: width,
+        height: height,
+        child: GlassPanel(
+          tone: GlassTone.smoke,
+          shape: const LiquidRoundedSuperellipse(borderRadius: AppRadius.md),
+          padding: padding,
+          child: child,
+        ),
+      );
+    }
 
     return Material(
       color: Colors.transparent,
@@ -77,6 +95,7 @@ Future<void> showDesktopSidePanel({
   Color? maskColor,
   bool clickMaskDismiss = true,
   bool keepSingle = true,
+  bool glass = false,
   String tag = desktopSidePanelTag,
 }) async {
   final bool isActive = _activeDesktopSidePanelTags.contains(tag);
@@ -130,6 +149,7 @@ Future<void> showDesktopSidePanel({
       return Padding(
         padding: EdgeInsets.only(top: top, right: right),
         child: DesktopSidePanel(
+          glass: glass,
           height: resolvedHeight,
           width: width,
           padding: padding,

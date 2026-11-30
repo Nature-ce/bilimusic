@@ -55,6 +55,7 @@ class _DesktopQualityAttachState extends State<DesktopQualityAttach> {
       enabled: enabled,
       tooltip: '音质',
       panelBuilder: (_) => CommonAttachPanel(
+        glass: true,
         width: 142,
         height: _panelHeight(items.length),
         bodyHeight: _menuHeight(items.length),

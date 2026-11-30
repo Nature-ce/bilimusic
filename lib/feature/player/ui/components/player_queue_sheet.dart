@@ -119,9 +119,14 @@ Future<void> showDesktopPlayerQueuePanel({
     tag: 'player_queue_panel',
     context: context,
     width: 420,
+    glass: true,
     builder: (BuildContext context) {
       return const SafeArea(
-        child: _PlayerQueueContent(closeTarget: _QueueCloseTarget.sidePanel),
+        child: _PlayerQueueContent(
+          closeTarget: _QueueCloseTarget.sidePanel,
+          tone: GlassTone.smoke,
+          showDragHandles: false,
+        ),
       );
     },
   );
@@ -173,6 +178,7 @@ class _PlayerQueueContent extends ConsumerStatefulWidget {
     required this.closeTarget,
     this.tone,
     this.homeStyle = false,
+    this.showDragHandles = true,
   });
 
   final _QueueCloseTarget closeTarget;
@@ -182,6 +188,8 @@ class _PlayerQueueContent extends ConsumerStatefulWidget {
 
   /// 首页入口的新版样式：44dp 行高、行间分割线、当前行胶囊高亮。
   final bool homeStyle;
+
+  final bool showDragHandles;
 
   @override
   ConsumerState<_PlayerQueueContent> createState() =>
@@ -339,6 +347,7 @@ class _PlayerQueueContentState extends ConsumerState<_PlayerQueueContent> {
           child: ReorderableListView.builder(
             scrollController: _scrollController,
             padding: const EdgeInsets.only(bottom: 24),
+            buildDefaultDragHandles: widget.showDragHandles,
             itemCount: liveState.queue.length,
             onReorderItem: (int oldIndex, int newIndex) async {
               if (newIndex == oldIndex) {
@@ -367,124 +376,128 @@ class _PlayerQueueContentState extends ConsumerState<_PlayerQueueContent> {
                 index: index,
                 child: Semantics(
                   selected: isCurrent,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: widget.homeStyle ? 10 : 0,
-                        ),
-                        child: Material(
-                          color: widget.homeStyle && isCurrent
-                              ? colorScheme.primary.withValues(alpha: 0.12)
-                              : Colors.transparent,
-                          borderRadius: widget.homeStyle
-                              ? BorderRadius.circular(AppRadius.md)
-                              : null,
-                          child: InkWell(
-                            onTap: () async {
-                              await _close(context);
-                              await liveController.skipToQueueIndex(index);
-                            },
-                            child: Padding(
-                              padding: EdgeInsets.fromLTRB(
-                                widget.homeStyle ? 12 : 20,
-                                widget.homeStyle ? 0 : 4,
-                                widget.homeStyle ? 6 : 8,
-                                widget.homeStyle ? 0 : 4,
-                              ),
-                              child: SizedBox(
-                                height: widget.homeStyle ? 44 : null,
-                                child: Row(
-                                  children: <Widget>[
-                                    Expanded(
-                                      child: Text.rich(
-                                        TextSpan(
-                                          text: title,
-                                          children: <InlineSpan>[
-                                            if (subtitle.isNotEmpty)
-                                              TextSpan(
-                                                text: ' - $subtitle',
-                                                style: theme
-                                                    .textTheme
-                                                    .bodyMedium
-                                                    ?.copyWith(
-                                                      color: isCurrent
-                                                          ? colorScheme.primary
-                                                          : secondaryText,
-                                                      fontWeight:
-                                                          FontWeight.normal,
-                                                    ),
+                  child: ReorderableDragStartListener(
+                    index: index,
+                    enabled: !widget.showDragHandles,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: widget.homeStyle ? 10 : 0,
+                          ),
+                          child: Material(
+                            color: widget.homeStyle && isCurrent
+                                ? colorScheme.primary.withValues(alpha: 0.12)
+                                : Colors.transparent,
+                            borderRadius: widget.homeStyle
+                                ? BorderRadius.circular(AppRadius.md)
+                                : null,
+                            child: InkWell(
+                              onTap: () async {
+                                await _close(context);
+                                await liveController.skipToQueueIndex(index);
+                              },
+                              child: Padding(
+                                padding: EdgeInsets.fromLTRB(
+                                  widget.homeStyle ? 12 : 20,
+                                  widget.homeStyle ? 0 : 4,
+                                  widget.homeStyle ? 6 : 8,
+                                  widget.homeStyle ? 0 : 4,
+                                ),
+                                child: SizedBox(
+                                  height: widget.homeStyle ? 44 : null,
+                                  child: Row(
+                                    children: <Widget>[
+                                      Expanded(
+                                        child: Text.rich(
+                                          TextSpan(
+                                            text: title,
+                                            children: <InlineSpan>[
+                                              if (subtitle.isNotEmpty)
+                                                TextSpan(
+                                                  text: ' - $subtitle',
+                                                  style: theme
+                                                      .textTheme
+                                                      .bodyMedium
+                                                      ?.copyWith(
+                                                        color: isCurrent
+                                                            ? colorScheme
+                                                                  .primary
+                                                            : secondaryText,
+                                                        fontWeight:
+                                                            FontWeight.normal,
+                                                      ),
+                                                ),
+                                            ],
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: theme.textTheme.titleSmall
+                                              ?.copyWith(
+                                                color: isCurrent
+                                                    ? colorScheme.primary
+                                                    : primaryText,
+                                                fontWeight: isCurrent
+                                                    ? FontWeight.w600
+                                                    : FontWeight.normal,
                                               ),
-                                          ],
                                         ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: theme.textTheme.titleSmall
-                                            ?.copyWith(
-                                              color: isCurrent
-                                                  ? colorScheme.primary
-                                                  : primaryText,
-                                              fontWeight: isCurrent
-                                                  ? FontWeight.w600
-                                                  : FontWeight.normal,
-                                            ),
                                       ),
-                                    ),
-                                    if (isCurrent) ...<Widget>[
-                                      const SizedBox(width: 8),
-                                      PlayerPlaybackWaveform(
-                                        isPlaying:
-                                            liveState.isPlaying &&
-                                            !liveState.isBuffering &&
-                                            !liveState.isLoading,
+                                      if (isCurrent) ...<Widget>[
+                                        const SizedBox(width: 8),
+                                        PlayerPlaybackWaveform(
+                                          isPlaying:
+                                              liveState.isPlaying &&
+                                              !liveState.isBuffering &&
+                                              !liveState.isLoading,
+                                        ),
+                                      ],
+                                      IconButton(
+                                        constraints:
+                                            const BoxConstraints.tightFor(
+                                              width: 48,
+                                              height: 48,
+                                            ),
+                                        tooltip: '移出队列',
+                                        onPressed: () async {
+                                          await liveController
+                                              .removeQueueItemAt(index);
+                                          if (!context.mounted) {
+                                            return;
+                                          }
+                                          final PlayerState refreshedState = ref
+                                              .read(playerControllerProvider);
+                                          if (!refreshedState.hasQueue) {
+                                            await _close(context);
+                                          }
+                                        },
+                                        icon: HugeIcon(
+                                          icon: HugeIcons.strokeRoundedCancel01,
+                                          color: secondaryText,
+                                          size: 18,
+                                        ),
                                       ),
                                     ],
-                                    IconButton(
-                                      constraints:
-                                          const BoxConstraints.tightFor(
-                                            width: 48,
-                                            height: 48,
-                                          ),
-                                      tooltip: '移出队列',
-                                      onPressed: () async {
-                                        await liveController.removeQueueItemAt(
-                                          index,
-                                        );
-                                        if (!context.mounted) {
-                                          return;
-                                        }
-                                        final PlayerState refreshedState = ref
-                                            .read(playerControllerProvider);
-                                        if (!refreshedState.hasQueue) {
-                                          await _close(context);
-                                        }
-                                      },
-                                      icon: HugeIcon(
-                                        icon: HugeIcons.strokeRoundedCancel01,
-                                        color: secondaryText,
-                                        size: 18,
-                                      ),
-                                    ),
-                                  ],
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                      if (widget.homeStyle &&
-                          index != liveState.queue.length - 1)
-                        Divider(
-                          height: 1,
-                          thickness: 0.6,
-                          indent: 20,
-                          endIndent: 20,
-                          color: colorScheme.outlineVariant.withValues(
-                            alpha: 0.5,
+                        if (widget.homeStyle &&
+                            index != liveState.queue.length - 1)
+                          Divider(
+                            height: 1,
+                            thickness: 0.6,
+                            indent: 20,
+                            endIndent: 20,
+                            color: colorScheme.outlineVariant.withValues(
+                              alpha: 0.5,
+                            ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               );

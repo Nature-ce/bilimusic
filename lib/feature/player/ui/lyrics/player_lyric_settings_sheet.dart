@@ -1,4 +1,6 @@
 import 'package:bilimusic/common/components/glass_panel.dart';
+import 'package:bilimusic/core/theme/app_design.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:bilimusic/common/util/platform_util.dart';
 import 'package:bilimusic/feature/player/domain/player_lyric_settings.dart';
 import 'package:bilimusic/feature/player/logic/lyrics/player_lyric_settings_logic.dart';
@@ -16,10 +18,25 @@ Future<void> showPlayerLyricSettings(
   if (PlatformUtil.isDesktop) {
     await showDialog<void>(
       context: context,
-      builder: (_) => Dialog(
-        clipBehavior: Clip.antiAlias,
-        child: SizedBox(width: 540, height: 760, child: panel),
-      ),
+      barrierColor: appGlassBarrierColor(alpha: 0.22),
+      builder: (BuildContext dialogContext) {
+        final ThemeData sheetTheme = glassSurfaceTheme(dialogContext);
+        return Theme(
+          data: sheetTheme,
+          child: Dialog(
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            clipBehavior: Clip.antiAlias,
+            child: GlassPanel(
+              tone: GlassTone.smoke,
+              shape: const LiquidRoundedSuperellipse(
+                borderRadius: AppRadius.xl,
+              ),
+              child: SizedBox(width: 540, height: 760, child: panel),
+            ),
+          ),
+        );
+      },
     );
   } else {
     await showGlassSheet<void>(
